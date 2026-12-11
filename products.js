@@ -1,0 +1,79 @@
+/* Product library: Ensure, Glucerna, Prosure. Values entered only from material the user supplied (2026-12-10).
+   Each value carries its source. Nothing is estimated; missing values stay empty. Users can edit every field. */
+(function (root) {
+  'use strict';
+  // src: iq = Abbott Iraq material (slide / Iraq pack photo), label = pack label from another market, calc = derived from listed values, user = edited by the user
+  const FIELDS = [
+    ['pack', 'text', 'Pack', 'العبوة'], ['serving', 'text', 'Serving', 'الحصة'], ['powder', 'num', 'Powder per serving (g)', 'البودرة لكل حصة (غم)'],
+    ['kcal', 'num', 'Energy per serving (kcal)', 'الطاقة لكل حصة (سعرة)'], ['protein', 'num', 'Protein per serving (g)', 'البروتين لكل حصة (غم)'],
+    ['carbs', 'num', 'Carbohydrate per serving (g)', 'النشويات لكل حصة (غم)'], ['sugar', 'num', 'Sugars per serving (g)', 'السكريات لكل حصة (غم)'],
+    ['fat', 'num', 'Fat per serving (g)', 'الدهون لكل حصة (غم)'], ['fibre', 'num', 'Dietary fibre per serving (g)', 'الألياف لكل حصة (غم)'],
+    ['epa', 'num', 'EPA per serving (g)', 'EPA لكل حصة (غم)'], ['fos', 'num', 'FOS per serving (g)', 'FOS لكل حصة (غم)'], ['sodium', 'num', 'Sodium per serving (mg)', 'الصوديوم لكل حصة (ملغم)'],
+    ['daily', 'text', 'Recommended servings', 'الحصص الموصى بها'], ['features', 'text', 'Key features', 'المميزات'], ['vitmin', 'text', 'Vitamins and minerals', 'الفيتامينات والمعادن'],
+    ['ingredients', 'text', 'Ingredients', 'المكونات'], ['admin', 'text', 'Preparation / administration', 'التحضير والإعطاء'], ['storage', 'text', 'Storage', 'الحفظ'],
+    ['cautions', 'text', 'Cautions', 'تحذيرات'], ['evidence', 'text', 'Clinical evidence / references', 'الأدلة السريرية / المراجع'],
+    ['price', 'num', 'Price per pack (IQD)', 'سعر العبوة (دينار)'], ['packG', 'num', 'Pack size (g)', 'وزن العبوة (غم)']
+  ].map(([k, t, en, ar]) => ({ k, t, en, ar }));
+
+  const v = (val, src) => ({ v: val, src });
+  const DEFAULTS = [
+    { id: 'ensure', name: 'Ensure Complete', ar: 'إنشور كومبليت', use: 'general', f: {
+      pack: v('400 g powder, vanilla', 'iq'), packG: v(400, 'iq'), serving: v('6 scoops + 195 ml water = 230 ml', 'iq'),
+      kcal: v(230, 'iq'), protein: v(8.6, 'iq'), fos: v(2.3, 'iq'),
+      carbs: v(30.87, 'label'), sugar: v(10.76, 'label'), fat: v(7.53, 'label'), fibre: v(2.31, 'label'), sodium: v(194, 'label'),
+      powder: v(53.8, 'calc'),
+      features: v('Complete and balanced nutrition; 32 vital nutrients; 12 immune nutrients; lactose free; gluten free', 'iq'),
+      vitmin: v('Includes protein, vitamins A, E, C, D, B6, B12, selenium, zinc and iron (per Abbott slide footnote)', 'iq'),
+      ingredients: v('Hydrolysed corn starch, maltodextrin, sucrose, milk protein concentrate, high oleic sunflower oil, soy protein isolate, FOS, soy oil, minerals, canola oil, flavouring, vitamins, antioxidants. Contains milk, soy.', 'label'),
+      admin: v('6 scoops in 195 ml water makes one 230 ml serving. Standard dilution 233.8 g powder per 1 L water.', 'label'),
+      storage: v('Unopened: room temperature. Opened: keep lid tightly closed, cool dry place, use within 3 weeks. Once mixed: cover, refrigerate, use within 24 hours.', 'label'),
+      cautions: v('Not for people with galactosaemia. Not for children unless recommended by a healthcare professional. Not for parenteral use.', 'label')
+    } },
+    { id: 'glucerna', name: 'Glucerna', ar: 'جلوسيرنا', use: 'diabetes', f: {
+      pack: v('400 g powder, vanilla', 'iq'), packG: v(400, 'iq'), protein: v(10.16, 'iq'),
+      kcal: v(226, 'label'), serving: v('237 ml', 'label'), carbs: v(21, 'label'), sugar: v(5.7, 'label'), fat: v(8.3, 'label'), fibre: v(2.1, 'label'), fos: v(1.1, 'label'), sodium: v(211, 'label'),
+      features: v('4× more myo-inositol; advanced carbohydrate blend (sucromalt, Fibersol-2, oat fibre, FOS, isomaltulose); MUFA and PUFA lipid blend; 35 key nutrients', 'iq'),
+      vitmin: v('Enhanced vitamin D, calcium, zinc, iron, folic acid, vitamin E and vitamin B12', 'iq')
+    } },
+    { id: 'prosure', name: 'ProSure', ar: 'بروشور', use: 'oncology', f: {
+      pack: v('380 g powder, vanilla', 'iq'), packG: v(380, 'iq'), kcal: v(302, 'iq'), protein: v(15.97, 'iq'), epa: v(1.105, 'iq'),
+      daily: v('2 servings daily (Abbott recommendation from diagnosis)', 'iq'),
+      features: v('Calorie dense; EPA to help down-regulate cancer-related inflammation; antioxidant vitamins C and E; scFOS fibre; MCT fat', 'iq'),
+      serving: v('240 ml: 95 ml water + powder, then 95 ml water', 'label'), powder: v(75, 'label'),
+      admin: v('Standard reconstitution 312.4 g powder per 1 L water; about 1.26 kcal/ml.', 'label'),
+      storage: v('Opened: cool dry place, use within 2 weeks. Reconstituted: use within 24 hours.', 'label'),
+      evidence: v('Fearon 2006; Wigmore 1996, 2000; Gogos 1998 (cited on pack). ProSure core claims 29-Oct-2013; ProSure S746 product monograph (cited on Abbott slide).', 'iq')
+    } }
+  ];
+  const SRC = {
+    iq: { en: 'Abbott Iraq material', ar: 'مواد Abbott العراق' },
+    label: { en: 'Pack label from another market: confirm it matches the Iraq pack', ar: 'ملصق عبوة من سوق آخر: تأكد إنه يطابق عبوة العراق' },
+    calc: { en: 'Derived from the listed values', ar: 'محسوب من القيم المذكورة' },
+    user: { en: 'Entered by you', ar: 'أدخلته أنت' }
+  };
+
+  function merged(saved) {
+    const out = JSON.parse(JSON.stringify(DEFAULTS));
+    for (const p of out) {
+      const s = saved && saved[p.id]; if (!s) continue;
+      for (const k in s) { if (s[k] === null) delete p.f[k]; else p.f[k] = { v: s[k], src: 'user' }; }
+    }
+    return out;
+  }
+  const val = (p, k) => (p.f[k] && p.f[k].v !== '' && p.f[k].v !== undefined ? p.f[k].v : null);
+  function derived(p) {
+    const kcal = val(p, 'kcal'), prot = val(p, 'protein'), pow = val(p, 'powder'), packG = val(p, 'packG'), price = val(p, 'price');
+    const d = { proteinPer100kcal: kcal && prot ? Calc.round((prot / kcal) * 100, 1) : null, servingsPerPack: null, costPerServing: null };
+    if (pow && packG) d.servingsPerPack = Calc.round(packG / pow, 1);
+    if (d.servingsPerPack && price) d.costPerServing = Math.round(price / d.servingsPerPack);
+    return d;
+  }
+  // servings needed to cover a kcal gap (rounded to half servings)
+  function servingsFor(p, kGap) {
+    const kcal = val(p, 'kcal'); if (!kcal || !kGap || kGap <= 0) return null;
+    const n = Math.max(0.5, Math.round((kGap / kcal) * 2) / 2);
+    return { n, kcal: Math.round(n * kcal), protein: val(p, 'protein') ? Calc.round(n * val(p, 'protein'), 1) : null };
+  }
+  const api = { FIELDS, DEFAULTS, SRC, merged, val, derived, servingsFor };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Products = api;
+})(typeof self !== 'undefined' ? self : this);
