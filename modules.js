@@ -10,18 +10,12 @@
   const SCHEMA = {
     diabetes: {
       en: 'Diabetes assessment', ar: 'تقييم السكري',
+      // All fields optional (often unknown at the bedside)
       fields: [
-        { k: 'type', t: 'one', en: 'Diabetes type', ar: 'نوع السكري', opts: [o_('t1', 'Type 1', 'النوع الأول'), o_('t2', 'Type 2', 'النوع الثاني'), o_('gdm', 'Gestational', 'سكري الحمل'), o_('other', 'Other', 'أخرى')] },
-        { k: 'duration', t: 'sel', en: 'Duration', ar: 'مدة الإصابة', unit: { en: 'years', ar: 'سنة' }, opts: range(0, 50, 1) },
-        { k: 'hba1c', t: 'num', en: 'HbA1c', ar: 'HbA1c', unit: { en: '%', ar: '%' } },
-        { k: 'fbg', t: 'num', en: 'Fasting glucose', ar: 'السكر الصيامي', unit: { en: 'mg/dL', ar: 'mg/dL' } },
-        { k: 'rbg', t: 'num', en: 'Random glucose', ar: 'السكر العشوائي', unit: { en: 'mg/dL', ar: 'mg/dL' } },
-        { k: 'meds', t: 'many', en: 'Oral / other medications', ar: 'الأدوية', opts: [o_('metformin', 'Metformin', 'ميتفورمين'), o_('su', 'Sulfonylurea', 'سلفونيل يوريا'), o_('dpp4', 'DPP-4 inhibitor', 'مثبطات DPP-4'), o_('sglt2', 'SGLT2 inhibitor', 'مثبطات SGLT2'), o_('glp1', 'GLP-1 agonist', 'ناهضات GLP-1'), o_('other', 'Other', 'أخرى')] },
-        { k: 'insulin', t: 'one', en: 'Insulin', ar: 'الأنسولين', opts: [o_('none', 'None', 'لا يوجد'), o_('basal', 'Basal', 'قاعدي'), o_('bb', 'Basal-bolus', 'قاعدي + وجبات'), o_('mix', 'Premixed', 'مخلوط'), o_('ss', 'Sliding scale', 'حسب القراءة')] },
-        { k: 'units', t: 'num', en: 'Insulin dose', ar: 'جرعة الأنسولين', unit: { en: 'units/day', ar: 'وحدة/يوم' } },
-        { k: 'comps', t: 'many', en: 'Complications', ar: 'المضاعفات', opts: [o_('neuro', 'Neuropathy', 'اعتلال أعصاب'), o_('nephro', 'Nephropathy', 'اعتلال كلى'), o_('retino', 'Retinopathy', 'اعتلال شبكية'), o_('foot', 'Foot ulcer', 'قرحة قدم'), o_('cvd', 'Cardiovascular', 'قلب وأوعية'), o_('gastro', 'Gastroparesis', 'خزل المعدة')] },
-        { k: 'hypo', t: 'one', en: 'Recent hypoglycaemia', ar: 'هبوط سكر مؤخراً', opts: [o_('no', 'No', 'لا'), o_('yes', 'Yes', 'نعم')] },
-        { k: 'diet', t: 'many', en: 'Eating pattern', ar: 'نمط الأكل', opts: [o_('regular', 'Regular meals', 'وجبات منتظمة'), o_('skips', 'Skips meals', 'يترك وجبات'), o_('sweets', 'Frequent sweets', 'حلويات كثيرة'), o_('drinks', 'Sweetened drinks / juice', 'مشروبات محلاة / عصير'), o_('starch', 'Large bread / rice portions', 'كميات كبيرة خبز / تمن')] }
+        { k: 'type', t: 'one', en: 'Diabetes type', ar: 'نوع السكري', opts: [o_('t1', 'Type 1', 'النوع الأول'), o_('t2', 'Type 2', 'النوع الثاني'), o_('gdm', 'Gestational', 'سكري الحمل'), o_('other', 'Other / not sure', 'أخرى / غير معروف')] },
+        { k: 'glucose', t: 'num', en: 'Last glucose test', ar: 'آخر تحليل سكر', unit: { en: 'mg/dL', ar: 'mg/dL' } },
+        { k: 'hba1c', t: 'num', en: 'HbA1c', ar: 'التراكمي HbA1c', unit: { en: '%', ar: '%' } },
+        { k: 'diet', t: 'many', en: 'Usual eating routine', ar: 'روتين الأكل العام', opts: [o_('regular', 'Regular meals', 'وجبات منتظمة'), o_('skips', 'Skips meals', 'يترك وجبات'), o_('sweets', 'Frequent sweets', 'حلويات كثيرة'), o_('drinks', 'Sweetened drinks / juice', 'مشروبات محلاة / عصير'), o_('starch', 'Large bread / rice portions', 'كميات كبيرة خبز / تمن'), o_('late', 'Eats late at night', 'يأكل بوقت متأخر بالليل')] }
       ]
     },
     oncology: {
@@ -29,11 +23,10 @@
       fields: [
         { k: 'site', t: 'one', en: 'Cancer type', ar: 'نوع السرطان', opts: [o_('breast', 'Breast', 'الثدي'), o_('lung', 'Lung', 'الرئة'), o_('colorectal', 'Colorectal', 'القولون والمستقيم'), o_('upperGI', 'Stomach / oesophagus', 'المعدة / المريء'), o_('headneck', 'Head & neck', 'الرأس والرقبة'), o_('pancreas', 'Pancreas', 'البنكرياس'), o_('liver', 'Liver', 'الكبد'), o_('haem', 'Blood (leukaemia / lymphoma)', 'الدم (لوكيميا / لمفوما)'), o_('other', 'Other', 'أخرى')] },
         { k: 'stage', t: 'one', en: 'Stage', ar: 'المرحلة', opts: [o_('I', 'I', 'I'), o_('II', 'II', 'II'), o_('III', 'III', 'III'), o_('IV', 'IV', 'IV'), o_('unk', 'Unknown', 'غير معروفة')] },
-        { k: 'treat', t: 'many', en: 'Treatment', ar: 'العلاج', opts: [o_('chemo', 'Chemotherapy', 'كيمياوي'), o_('radio', 'Radiotherapy', 'إشعاعي'), o_('surgery', 'Surgery', 'جراحة'), o_('immuno', 'Immunotherapy', 'مناعي'), o_('hormonal', 'Hormonal', 'هرموني'), o_('palliative', 'Palliative', 'تلطيفي')] },
-        { k: 'usualW', t: 'sel', en: 'Usual weight (before illness)', ar: 'الوزن المعتاد (قبل المرض)', unit: { en: 'kg', ar: 'kg' }, opts: range(30, 200, 5) },
-        { k: 'months', t: 'one', en: 'Weight lost over', ar: 'فترة نقص الوزن', opts: [o_('1', '1 month', 'شهر'), o_('3', '3 months', '3 أشهر'), o_('6', '6 months', '6 أشهر'), o_('12', '12 months +', '12 شهر +')] },
-        { k: 'appetite', t: 'one', en: 'Appetite', ar: 'الشهية', opts: [o_('good', 'Good', 'جيدة'), o_('fair', 'Fair', 'متوسطة'), o_('poor', 'Poor', 'ضعيفة')] },
-        { k: 'gi', t: 'many', en: 'Gastrointestinal symptoms', ar: 'أعراض الجهاز الهضمي', opts: [o_('nausea', 'Nausea', 'غثيان'), o_('vomit', 'Vomiting', 'تقيؤ'), o_('diarrhea', 'Diarrhoea', 'إسهال'), o_('constip', 'Constipation', 'إمساك'), o_('mucositis', 'Mouth sores', 'تقرحات الفم'), o_('dysphagia', 'Difficulty swallowing', 'صعوبة البلع'), o_('taste', 'Taste changes', 'تغيّر الطعم'), o_('satiety', 'Early fullness', 'شبع مبكر')] }
+        { k: 'treat', t: 'many', en: 'Treatment', ar: 'نوع العلاج', opts: [o_('chemo', 'Chemotherapy', 'كيمياوي'), o_('radio', 'Radiotherapy', 'إشعاعي'), o_('surgery', 'Surgery', 'جراحة'), o_('immuno', 'Immunotherapy', 'مناعي'), o_('hormonal', 'Hormonal', 'هرموني'), o_('palliative', 'Palliative', 'تلطيفي')] },
+        { k: 'impact', t: 'many', en: 'Effect of the cancer on eating', ar: 'تأثير السرطان على التغذية', opts: [o_('none', 'No effect', 'لا يوجد تأثير'), o_('appetite', 'Poor appetite', 'ضعف الشهية'), o_('nausea', 'Nausea / vomiting', 'غثيان / تقيؤ'), o_('mouth', 'Mouth sores', 'تقرحات الفم'), o_('swallow', 'Difficulty swallowing', 'صعوبة البلع'), o_('taste', 'Taste / smell changes', 'تغيّر الطعم / الريحة'), o_('satiety', 'Early fullness', 'شبع مبكر'), o_('diarrhea', 'Diarrhoea', 'إسهال'), o_('constip', 'Constipation', 'إمساك'), o_('wloss', 'Weight loss', 'نقص وزن')] },
+        { k: 'kcalkg', t: 'sel', en: 'ESPEN energy (blank = automatic)', ar: 'طاقة ESPEN (فارغ = تلقائي)', unit: { en: 'kcal/kg', ar: 'kcal/kg' }, opts: [25, 26, 27, 28, 29, 30] },
+        { k: 'pkg', t: 'sel', en: 'ESPEN protein (blank = automatic)', ar: 'بروتين ESPEN (فارغ = تلقائي)', unit: { en: 'g/kg', ar: 'g/kg' }, opts: [1.0, 1.1, 1.2, 1.3, 1.4, 1.5] }
       ]
     },
     weight: {
@@ -65,48 +58,39 @@
   const F = (lvl, en, ar) => ({ lvl, en, ar });
 
   function diabetes(d = {}, a = {}) {
-    const out = [], h = num(d.hba1c), fbg = num(d.fbg), rbg = num(d.rbg);
+    const out = [], h = num(d.hba1c), g = num(d.glucose ?? d.rbg ?? d.fbg);
     if (h !== null) {
-      if (h >= 9) out.push(F('alert', `HbA1c ${h}% is very high (≥ 9%): poor long-term control; inform the physician.`, `HbA1c ${h}% مرتفع جداً (≥ 9%): سيطرة ضعيفة على المدى البعيد؛ يُبلّغ الطبيب.`));
-      else if (h >= 7) out.push(F('warn', `HbA1c ${h}% is above the common target of < 7% (ADA).`, `HbA1c ${h}% أعلى من الهدف الشائع < 7% (ADA).`));
-      else out.push(F('info', `HbA1c ${h}% is within the common target (< 7%).`, `HbA1c ${h}% ضمن الهدف الشائع (< 7%).`));
+      if (h >= 9) out.push(F('alert', `HbA1c ${h}% is very high (≥ 9%): poor long-term control; inform the physician.`, `التراكمي ${h}% مرتفع جداً (≥ 9%): سيطرة ضعيفة على المدى البعيد؛ يُبلّغ الطبيب.`));
+      else if (h >= 7) out.push(F('warn', `HbA1c ${h}% is above the common target of < 7% (ADA).`, `التراكمي ${h}% أعلى من الهدف الشائع < 7% (ADA).`));
+      else out.push(F('info', `HbA1c ${h}% is within the common target (< 7%).`, `التراكمي ${h}% ضمن الهدف الشائع (< 7%).`));
     }
-    for (const [v, en, ar] of [[fbg, 'Fasting', 'الصيامي'], [rbg, 'Random', 'العشوائي']]) {
-      if (v === null) continue;
-      if (v < 54) out.push(F('alert', `${en} glucose ${v} mg/dL: clinically significant hypoglycaemia (< 54). Treat per protocol and inform the physician now.`, `السكر ${ar} ${v} mg/dL: هبوط سكر مهم سريرياً (< 54). يُعالج حسب البروتوكول ويُبلّغ الطبيب فوراً.`));
-      else if (v < 70) out.push(F('alert', `${en} glucose ${v} mg/dL: hypoglycaemia (< 70).`, `السكر ${ar} ${v} mg/dL: هبوط سكر (< 70).`));
-      else if (v > 300) out.push(F('alert', `${en} glucose ${v} mg/dL: severe hyperglycaemia; inform the physician.`, `السكر ${ar} ${v} mg/dL: ارتفاع شديد؛ يُبلّغ الطبيب.`));
-      else if (v > 180) out.push(F('warn', `${en} glucose ${v} mg/dL is above the usual hospital target range of 140–180 mg/dL (ADA).`, `السكر ${ar} ${v} mg/dL أعلى من مدى الهدف المعتاد بالمستشفى 140–180 mg/dL (ADA).`));
+    if (g !== null) {
+      if (g < 54) out.push(F('alert', `Glucose ${g} mg/dL: clinically significant hypoglycaemia (< 54). Treat per protocol and inform the physician now.`, `السكر ${g} mg/dL: هبوط سكر مهم سريرياً (< 54). يُعالج حسب البروتوكول ويُبلّغ الطبيب فوراً.`));
+      else if (g < 70) out.push(F('alert', `Glucose ${g} mg/dL: hypoglycaemia (< 70).`, `السكر ${g} mg/dL: هبوط سكر (< 70).`));
+      else if (g > 300) out.push(F('alert', `Glucose ${g} mg/dL: severe hyperglycaemia; inform the physician.`, `السكر ${g} mg/dL: ارتفاع شديد؛ يُبلّغ الطبيب.`));
+      else if (g > 180) out.push(F('warn', `Glucose ${g} mg/dL is above the usual hospital target range of 140–180 mg/dL (ADA).`, `السكر ${g} mg/dL أعلى من مدى الهدف المعتاد بالمستشفى 140–180 mg/dL (ADA).`));
     }
-    const hypoRisk = (d.insulin && d.insulin !== 'none') || (d.meds || []).includes('su');
-    if (hypoRisk && (d.hypo === 'yes' || (d.diet || []).includes('skips'))) out.push(F('warn', 'On insulin or sulfonylurea with skipped meals or recent lows: keep regular meals with consistent carbohydrate; never skip a meal after the dose.', 'على أنسولين أو سلفونيل يوريا مع ترك وجبات أو هبوط سابق: وجبات منتظمة بكمية نشويات ثابتة؛ لا تُترك وجبة بعد الجرعة.'));
-    if ((d.comps || []).includes('nephro')) out.push(F('warn', 'Nephropathy: confirm the protein target with the physician before increasing protein.', 'اعتلال الكلى: تأكيد هدف البروتين ويا الطبيب قبل زيادته.'));
-    if ((d.comps || []).includes('gastro')) out.push(F('info', 'Gastroparesis: small, frequent, lower-fat and lower-fibre meals are usually better tolerated.', 'خزل المعدة: الوجبات الصغيرة المتكررة قليلة الدهون والألياف عادة أسهل تحمّلاً.'));
     const sweet = (a.foods || []).filter((x) => SUGARY.includes(x.id)).map((x) => Calc.FOODS.find((f) => f.id === x.id));
     if (sweet.length) out.push(F('warn', `High-sugar items in today's intake: ${sweet.map((f) => f.en).join(', ')}.`, `أطعمة عالية السكر بمتناول اليوم: ${sweet.map((f) => f.ar).join('، ')}.`));
     if ((d.diet || []).includes('drinks')) out.push(F('warn', 'Sweetened drinks and juice raise glucose quickly; replace with water or unsweetened drinks.', 'المشروبات المحلاة والعصير ترفع السكر بسرعة؛ تُستبدل بالماء أو مشروبات بدون سكر.'));
+    if ((d.diet || []).includes('skips')) out.push(F('warn', 'Skips meals: risk of low glucose if on insulin or sulfonylurea; regular meals with steady carbohydrate.', 'يترك وجبات: خطر هبوط السكر إذا على أنسولين أو سلفونيل يوريا؛ وجبات منتظمة بكمية نشويات ثابتة.'));
     return out;
   }
 
+  // Oncology: requirement switches to the ESPEN reference (done in Calc.compute); this explains it.
   function oncology(m = {}, a = {}, o = {}) {
-    const out = [], W = num(a.weight), U = num(m.usualW), mo = num(m.months);
-    const res = { lossPct: null, energy: null, protein: null };
-    if (W !== null && U !== null && U > 0) res.lossPct = r(((U - W) / U) * 100, 1);
-    if (W !== null) { res.energy = [r(25 * W, 0), r(30 * W, 0)]; res.protein = [r(1.0 * W, 1), r(1.5 * W, 1)]; }
-    if (res.lossPct !== null) {
-      if (res.lossPct > 5 && mo !== null && mo <= 6) out.push(F('alert', `Weight loss ${res.lossPct}% in ≤ ${mo} months: meets the > 5% in 6 months weight-loss criterion used for cancer cachexia (Fearon 2011). Flag for the specialist.`, `نقص وزن ${res.lossPct}% خلال ≤ ${mo} أشهر: يحقق معيار نقص الوزن > 5% خلال 6 أشهر المستخدم لدنف السرطان (Fearon 2011). يُبلّغ الأخصائي.`));
-      else if (o.bmi !== null && o.bmi !== undefined && o.bmi < 20 && res.lossPct > 2) out.push(F('alert', `BMI ${o.bmi} with weight loss ${res.lossPct}%: meets the BMI < 20 and > 2% loss cachexia criterion (Fearon 2011).`, `BMI ${o.bmi} مع نقص وزن ${res.lossPct}%: يحقق معيار BMI < 20 ونقص > 2% للدنف (Fearon 2011).`));
-      else if (res.lossPct > 5) out.push(F('warn', `Weight loss ${res.lossPct}% from usual weight.`, `نقص وزن ${res.lossPct}% عن الوزن المعتاد.`));
+    const out = [], imp = (m.impact || []).filter((x) => x !== 'none'), e = o.espen;
+    if (e) {
+      const sh = o.sheetTotal, shp = o.sheetProtein;
+      out.push(F('info', `Requirement for this oncology patient uses ESPEN (Arends 2017): ${e.kcalkg} kcal/kg = ${Math.round(e.total)} kcal/day and ${e.pkg} g/kg = ${r(e.protein, 1)} g protein/day${sh ? ` (sheet result ${Math.round(sh)} kcal${shp ? ', ' + r(shp, 1) + ' g' : ''} kept for reference only)` : ''}.`,
+        `احتياج مريض الأورام محسوب حسب ESPEN (Arends 2017): ${e.kcalkg} سعرة/كغم = ${Math.round(e.total)} سعرة/يوم و ${e.pkg} غم/كغم = ${r(e.protein, 1)} غم بروتين/يوم${sh ? ` (نتيجة الشيت ${Math.round(sh)} سعرة${shp ? '، ' + r(shp, 1) + ' غم' : ''} للمقارنة فقط)` : ''}.`));
+      out.push(F('info', `Why ${e.kcalkg} kcal/kg: ${num(m.kcalkg) !== null ? 'chosen by you' : a.activity === 'bed' ? 'bedridden, lower end of 25–30' : 'out of bed, upper end of 25–30'}. Why ${e.pkg} g/kg: ${num(m.pkg) !== null ? 'chosen by you' : imp.length ? 'cancer affects eating, upper end of 1.0–1.5' : 'no effect on eating recorded'}.`,
+        `ليش ${e.kcalkg} سعرة/كغم: ${num(m.kcalkg) !== null ? 'اختيارك' : a.activity === 'bed' ? 'طريح الفراش، الحد الأدنى من 25–30' : 'خارج الفراش، الحد الأعلى من 25–30'}. ليش ${e.pkg} غم/كغم: ${num(m.pkg) !== null ? 'اختيارك' : imp.length ? 'السرطان مأثر على الأكل، الحد الأعلى من 1.0–1.5' : 'ما مسجّل تأثير على الأكل'}.`));
     }
-    const gi = m.gi || [];
-    if (m.appetite === 'poor' || gi.length >= 2) out.push(F('warn', 'Nutrition impact symptoms present (poor appetite or several GI symptoms): high risk of inadequate intake.', 'أعراض مؤثرة على التغذية (شهية ضعيفة أو عدة أعراض هضمية): خطر عالي لقلة المتناول.'));
-    if (gi.includes('dysphagia') || gi.includes('mucositis')) out.push(F('warn', 'Swallowing difficulty or mouth sores: soft, moist textures; consider a swallowing assessment.', 'صعوبة بلع أو تقرحات فم: أكل طري ورطب؛ يُنظر بتقييم البلع.'));
-    if ((gi.includes('nausea') || gi.includes('vomit')) && (m.treat || []).some((t) => t === 'chemo' || t === 'radio')) out.push(F('info', 'Nausea with chemo/radiotherapy: small frequent cold or room-temperature meals; antiemetic timing per physician.', 'غثيان مع الكيمياوي/الإشعاعي: وجبات صغيرة متكررة باردة أو بدرجة الغرفة؛ توقيت مضاد التقيؤ حسب الطبيب.'));
-    if (res.energy && o.total) {
-      const inR = o.total >= res.energy[0] && o.total <= res.energy[1];
-      out.push(F('info', `ESPEN oncology reference (Arends 2017): energy 25–30 kcal/kg = ${res.energy[0]}–${res.energy[1]} kcal/day; protein 1.0–1.5 g/kg = ${res.protein[0]}–${res.protein[1]} g/day. Sheet result ${Math.round(o.total)} kcal is ${inR ? 'within' : 'outside'} this range.`, `مرجع ESPEN للأورام (Arends 2017): الطاقة 25–30 سعرة/كغم = ${res.energy[0]}–${res.energy[1]} سعرة/يوم؛ البروتين 1.0–1.5 غم/كغم = ${res.protein[0]}–${res.protein[1]} غم/يوم. نتيجة الشيت ${Math.round(o.total)} سعرة ${inR ? 'ضمن' : 'خارج'} هذا المدى.`));
-    }
-    return { flags: out, ...res };
+    if (imp.length >= 2 || imp.includes('appetite')) out.push(F('warn', 'Nutrition impact symptoms: high risk of inadequate intake.', 'أعراض مؤثرة على التغذية: خطر عالي لقلة المتناول.'));
+    if (imp.includes('swallow') || imp.includes('mouth')) out.push(F('warn', 'Swallowing difficulty or mouth sores: soft, moist textures; consider a swallowing assessment.', 'صعوبة بلع أو تقرحات فم: أكل طري ورطب؛ يُنظر بتقييم البلع.'));
+    if (imp.includes('wloss')) out.push(F('warn', 'Weight loss with cancer: check for cachexia (Fearon 2011: > 5% in 6 months); flag for the specialist.', 'نقص وزن مع السرطان: يُفحص الدنف (Fearon 2011: > 5% خلال 6 أشهر)؛ يُبلّغ الأخصائي.'));
+    return { flags: out, lossPct: null, impact: imp };
   }
 
   // Weight management

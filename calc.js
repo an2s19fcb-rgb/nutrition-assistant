@@ -131,6 +131,18 @@
   }
 
   /* a = { age, height, weight, activity, injury, proteinLevel, proteinFactor, npo, intakeKcal, intakeProtein } */
+  // ESPEN oncology defaults (my reading of Arends 2017; the clinician can change both):
+  // energy: 25 kcal/kg if bedridden, 30 kcal/kg if out of bed (or activity not set);
+  // protein: 1.5 g/kg if the cancer affects nutrition (any effect selected), otherwise 1.2 g/kg.
+  const ESPEN_KCAL = [25, 26, 27, 28, 29, 30], ESPEN_PROT = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5];
+  function espen(m, a, weight) {
+    const impact = (m.impact || []).filter((x) => x !== 'none');
+    const kAuto = a.activity === 'bed' ? 25 : 30, pAuto = impact.length ? 1.5 : 1.2;
+    const k = ESPEN_KCAL.includes(num(m.kcalkg)) ? num(m.kcalkg) : kAuto;
+    const pk = ESPEN_PROT.includes(num(m.pkg)) ? num(m.pkg) : pAuto;
+    return { kcalkg: k, pkg: pk, kAuto, pAuto, kManual: k !== kAuto || num(m.kcalkg) !== null, pManual: num(m.pkg) !== null, total: r(k * weight, 2), protein: r(pk * weight, 2), range: [r(25 * weight, 0), r(30 * weight, 0)], prange: [r(1.0 * weight, 1), r(1.5 * weight, 1)], impact: impact.length > 0 };
+  }
+
   function compute(a) {
     const age = num(a.age), height = num(a.height), weight = num(a.weight);
     // Oral intake: food calculator when foods are selected, otherwise the approximate value. NPO = no oral intake.
@@ -177,6 +189,17 @@
     }
     if (out.pf !== null && weight !== null) out.protein = r(out.pf * weight, 2);
 
+    // Oncology patients only: replace the sheet requirement with the ESPEN cancer reference (Arends 2017):
+    // energy 25-30 kcal/kg/day, protein 1.0-1.5 g/kg/day. The sheet result is kept for reference.
+    out.basis = 'sheet'; out.sheetTotal = out.total; out.sheetProtein = out.protein; out.espen = null;
+    const onc = a.mods && a.mods.oncology && a.mods.oncology.on ? a.mods.oncology : null;
+    if (onc && weight !== null) out.espen = espen(onc, a, weight);
+    if (out.espen) {
+      out.basis = 'espen'; out.total = out.espen.total; out.protein = out.espen.protein; out.pf = out.espen.pkg;
+      const i = warnings.indexOf('protein_out_of_range'); if (i >= 0) warnings.splice(i, 1);
+      ['activity', 'injury', 'proteinLevel', 'proteinFactor'].forEach((k) => { const j = missing.indexOf(k); if (j >= 0) missing.splice(j, 1); });
+    }
+
     // Sheet: Total Deficit/Surplus = Required - Intake. Positive = deficit.
     if (out.total !== null && intake !== null) {
       out.balance = r(out.total - intake, 2);
@@ -186,6 +209,6 @@
     return out;
   }
 
-  const api = { PORTION, intakeFactor, estimateQty, withEstimates, FOODS, FOOD_GROUPS, foodTotals, BEE_KCAL_PER_KG, ACTIVITY, INJURY, PROTEIN, LIMITS, compute, proteinSteps, bmiCategory, round: r, num };
+  const api = { ESPEN_KCAL, ESPEN_PROT, espen, PORTION, intakeFactor, estimateQty, withEstimates, FOODS, FOOD_GROUPS, foodTotals, BEE_KCAL_PER_KG, ACTIVITY, INJURY, PROTEIN, LIMITS, compute, proteinSteps, bmiCategory, round: r, num };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Calc = api;
 })(typeof self !== 'undefined' ? self : this);

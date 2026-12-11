@@ -1,4 +1,4 @@
-const C = 'na-v5';
+const C = 'na-v6';
 const FILES = ['./', 'index.html', 'styles.css', 'calc.js', 'smart.js', 'modules.js', 'products.js', 'report.js', 'vendor/jspdf.umd.min.js', 'vendor/html2canvas-pro.min.js', 'vendor/xlsx.mini.min.js', 'i18n.js', 'store.js', 'app.js', 'icon.svg', 'icon-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

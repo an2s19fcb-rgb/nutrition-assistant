@@ -34,7 +34,7 @@
       if (id === 'oncology') { const r = Mods.oncology(m, a, o); if (r.lossPct !== null) rows.push([T.lossPctL, r.lossPct + '%']); flags = r.flags; }
       if (id === 'weight') {
         const onc = a.mods.oncology && a.mods.oncology.on ? Mods.oncology(a.mods.oncology, a, o) : null;
-        const r = Mods.weight(m, a, o, { findings: (a.smart && a.smart.f) || [], oncologyRisk: !!(onc && onc.flags.some((f) => f.lvl === 'alert' || /impact/.test(f.en))) });
+        const r = Mods.weight(m, a, o, { findings: (a.smart && a.smart.f) || [], oncologyRisk: !!onc });
         if (r.targetBmi !== null) rows.push([T.wmBmiTarget, r.targetBmi]);
         if (r.chUsual !== null) rows.push([T.wmChUsual, r.chUsual + '%']);
         if (r.chPrev !== null) rows.push([T.wmChPrev, r.chPrev + '%']);
@@ -69,10 +69,12 @@
       <h2>${esc(T.secA)}</h2>
       <table class="kv">${row(T.step1, `<span class="req">25 kcal × ${fmt(Calc.num(a.weight), 1)} kg = <b>${fmt(o.bee, 1)} kcal</b></span>`)}
         ${row(T.step2, `${esc(L.activity)} · <b>${ff(o.af)}</b>`)}${row(T.step3, `${esc(L.injury)} · <b>${ff(o.inj)}</b>`)}
-        ${row(T.step4, o.total === null ? '—' : `<span class="req">${fmt(o.bee, 1)} × ${ff(o.af)} × ${ff(o.inj)} = <b>${fmt(o.total)} kcal/day</b></span>`)}</table>
+        ${o.basis === 'espen'
+          ? row(T.step4, `${o.sheetTotal !== null ? `<span class="req"><s>${fmt(o.bee, 1)} × ${ff(o.af)} × ${ff(o.inj)} = ${fmt(o.sheetTotal)}</s></span><br>` : ''}${esc(T.espenL)}: <span class="req">${o.espen.kcalkg} kcal × ${fmt(Calc.num(a.weight), 1)} kg = <b>${fmt(o.total)} kcal/day</b></span>`)
+          : row(T.step4, o.total === null ? '—' : `<span class="req">${fmt(o.bee, 1)} × ${ff(o.af)} × ${ff(o.inj)} = <b>${fmt(o.total)} kcal/day</b></span>`)}</table>
       <h2>${esc(T.secB)}</h2>
       <table class="kv">${row(T.stress, esc(L.level))}${row(T.pfactor, o.pf === null ? '—' : ff(o.pf))}
-        ${row(T.protein, o.protein === null ? '—' : `<span class="req">${ff(o.pf)} g/kg × ${fmt(Calc.num(a.weight), 1)} kg = <b>${fmt(o.protein, 1)} g/day</b></span>`)}</table>
+        ${row(T.protein, o.protein === null ? '—' : `${o.basis === 'espen' ? `${o.sheetProtein !== null ? `<s>${fmt(o.sheetProtein, 1)} g</s> · ` : ''}ESPEN: ` : ''}<span class="req">${ff(o.pf)} g/kg × ${fmt(Calc.num(a.weight), 1)} kg = <b>${fmt(o.protein, 1)} g/day</b></span>`)}</table>
       <h2>${esc(T.secC)}</h2>
       ${a.npo ? `<p class="flag">${esc(T.npo)}</p>` : ''}
       ${foods ? `<table class="rtab"><thead><tr><th>${esc(T.food)}</th><th class="n">${esc(T.amount)}</th><th class="n">kcal</th><th class="n">${esc(T.protein)} g</th></tr></thead><tbody>${foods}</tbody>

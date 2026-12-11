@@ -216,7 +216,7 @@
       <div class="step"><h3>${esc(T.results)}</h3><div id="modres-${id}"></div></div></section>`;
   }
   const flagHtml = (fl) => fl.map((f) => `<div class="${f.lvl === 'info' ? 'info' : 'alert'}${f.lvl === 'alert' ? ' strong' : ''}">${esc(L_(f))}</div>`).join('');
-  function modCtx() { const a = st.rec.a, M = mods(); const onc = M.oncology && M.oncology.on ? Mods.oncology(M.oncology, a, Calc.compute(a)) : null; return { findings: (a.smart && a.smart.f) || [], oncologyRisk: !!(onc && onc.flags.some((f) => f.lvl === 'alert' || /impact/.test(f.en))) }; }
+  function modCtx() { const a = st.rec.a, M = mods(); const onc = M.oncology && M.oncology.on ? Mods.oncology(M.oncology, a, Calc.compute(a)) : null; return { findings: (a.smart && a.smart.f) || [], oncologyRisk: !!onc }; }
   function refreshMods(o) {
     const a = st.rec.a, M = mods(); if (!$('#modsWrap')) return;
     const kv = (k, v) => `<div class="kvr"><span>${esc(k)}</span><b>${v}</b></div>`;
@@ -315,51 +315,33 @@
     box.innerHTML = `<h2>${esc(T.smartNotes)}</h2><p class="note">${esc(T.smHint)}</p>
       <div class="seg" id="smF">${Smart.FINDINGS.map((f) => `<button type="button" class="chip" data-sf="${f.id}" aria-pressed="${S.f.includes(f.id)}">${esc(st.lang === 'ar' ? f.ar : f.en)}</button>`).join('')}</div>
       <p class="note" id="smSrc"></p>
-      <div id="smLines"></div>
-      <div class="step"><h3>${esc(T.finalNote)}</h3>
-        <div class="inp"><textarea id="smText" rows="8"></textarea></div>
+      <div id="smProd"></div>
+      <div class="step"><div class="inp"><textarea id="smText" rows="14"></textarea></div>
         <div class="row between" style="margin-top:8px"><span class="note" id="smEd"></span><button type="button" class="btn sm" id="smRegen">${esc(T.regen)}</button></div></div>`;
     box.onclick = (e) => {
-      const f = e.target.closest('[data-sf]'), xa = e.target.closest('[data-sxa]');
+      const f = e.target.closest('[data-sf]'), pr = e.target.closest('[data-sp]');
       if (f) {
         const id = f.dataset.sf, i = S.f.indexOf(id);
-        if (i >= 0) S.f.splice(i, 1);
-        else { S.f.push(id); const l = Smart.learned(id, history()); for (const k in l.off) if (!(k in S.off)) S.off[k] = true; }
-        f.setAttribute('aria-pressed', String(i < 0)); renderSmartLines(); update();
-      } else if (xa) {
-        const fid = xa.dataset.sxa, cur = (S.extra[fid] || '').trim();
-        S.extra[fid] = (cur ? cur + '\n' : '') + xa.dataset.t; renderSmartLines(); update();
-      } else if (e.target.id === 'smRegen') { S.edited = false; update(); }
+        if (i >= 0) S.f.splice(i, 1); else S.f.push(id);
+        f.setAttribute('aria-pressed', String(i < 0)); update();
+      } else if (pr) { S.prod = pr.dataset.sp; update(); }
+      else if (e.target.id === 'smRegen') { S.edited = false; update(); }
     };
-    box.onchange = (e) => { const l = e.target.closest('[data-sl]'); if (!l) return; if (l.checked) delete S.off[l.dataset.sl]; else S.off[l.dataset.sl] = true; update(); };
-    box.oninput = (e) => {
-      if (e.target.id === 'smText') { S.text = e.target.value; S.edited = true; $('#smEd').textContent = T.editedNote; scheduleSave(); return; }
-      const x = e.target.closest('[data-sx]'); if (x) { S.extra[x.dataset.sx] = x.value; update(); }
-    };
-    renderSmartLines();
-  }
-  function renderSmartLines() {
-    const S = sm(), o = Calc.compute(st.rec.a), box = $('#smLines'); if (!box) return;
-    box.innerHTML = S.f.map((fid) => {
-      const f = Smart.FINDINGS.find((x) => x.id === fid), l = Smart.learned(fid, history());
-      const ls = Smart.lines(fid, o);
-      const extras = l.extras.filter((t) => !(S.extra[fid] || '').split('\n').map((x) => x.trim()).includes(t));
-      return `<div class="smf"><h4>${esc(st.lang === 'ar' ? f.ar : f.en)}${l.n >= 3 ? ` <span class="pill">${esc(T.learnedN)}</span>` : ''}</h4>
-        ${ls.map((x) => `<label class="check sml"><input type="checkbox" data-sl="${x.id}" ${S.off[x.id] ? '' : 'checked'}><span data-slt="${x.id}">${x.kind === 'avoid' ? `<b>${esc(T.avoidL)}:</b> ` : ''}${esc(st.lang === 'ar' ? x.ar : x.en)}</span></label>`).join('')}
-        ${extras.length ? `<p class="note">${esc(T.fromPrev)}</p><div class="seg">${extras.map((t) => `<button type="button" class="chip sm" data-sxa="${fid}" data-t="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}
-        <label class="f" style="margin-top:8px">${esc(T.yourAdd)}<span class="inp"><textarea data-sx="${fid}" rows="2">${esc(S.extra[fid] || '')}</textarea></span></label></div>`;
-    }).join('');
+    box.oninput = (e) => { if (e.target.id === 'smText') { S.text = e.target.value; S.edited = true; $('#smEd').textContent = T.editedNote; scheduleSave(); } };
   }
   function refreshSmart(o) {
     const S = sm(); if (!$('#smartCard')) return;
-    const sug = Smart.suggest(st.rec.a, o, history());
+    const a = st.rec.a, sug = Smart.suggest(a, o, history());
     $$('#smF [data-sf]').forEach((b) => { const why = sug.map[b.dataset.sf]; b.classList.toggle('sugg', !!why); b.dataset.why = why || ''; });
     const kinds = new Set(Object.values(sug.map));
     $('#smSrc').innerHTML = [kinds.has('data') ? `<span class="dot"></span> ${esc(T.sugData)}` : '', kinds.has('history') ? `<span class="dot h"></span> ${esc(T.sugHist)} (${sug.similarCount})` : ''].filter(Boolean).join(' · ');
-    // update recommendation texts in place (numbers change with the patient)
-    for (const fid of S.f) for (const x of Smart.lines(fid, o)) { const el = $(`[data-slt="${x.id}"]`); if (el) el.innerHTML = `${x.kind === 'avoid' ? `<b>${esc(T.avoidL)}:</b> ` : ''}${esc(st.lang === 'ar' ? x.ar : x.en)}`; }
-    if (!S.edited) S.text = Smart.compose(S, o, st.lang, st.rec.a.date);
-    const ta = $('#smText'); if (ta && document.activeElement !== ta) ta.value = S.text;
+    const pl = S.f.length ? Smart.plan(S, o, a) : null, auto = Smart.autoProduct(Smart.disease(a)), cur = S.prod || 'auto';
+    const prods = prodList(), pname = (p) => (p ? (st.lang === 'ar' ? p.ar : p.name) : '');
+    $('#smProd').innerHTML = pl && pl.prod ? `<p class="note">${esc(T.smProd)}</p><div class="seg">
+      <button type="button" class="chip sm" data-sp="auto" aria-pressed="${cur === 'auto'}">${esc(T.smAuto)} · ${esc(pname(prods.find((p) => p.id === auto)))}</button>
+      ${prods.map((p) => `<button type="button" class="chip sm" data-sp="${p.id}" aria-pressed="${cur === p.id}">${esc(pname(p))}</button>`).join('')}</div>` : '';
+    if (!S.edited) S.text = Smart.compose(S, o, st.lang, a.date, a);
+    const ta = $('#smText'); if (ta && document.activeElement !== ta) ta.value = S.text; if (ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 4 + 'px'; }
     $('#smEd').textContent = S.edited ? T.editedNote : '';
   }
 
@@ -448,11 +430,17 @@
     // Step 1
     o.bee === null ? pend($('#eqBee'), `25 kcal × — kg`) : eq($('#eqBee'), `25 kcal × ${fmt(Calc.num(a.weight), 2)} kg = <strong>${fmt(o.bee, 1)} kcal</strong>`);
     // Step 4
+    if (o.basis === 'espen') {
+      const W = fmt(Calc.num(a.weight), 2), sh = o.sheetTotal !== null ? `<s>${fmt(o.bee, 1)} × ${ff(o.af)} × ${ff(o.inj)} = ${fmt(o.sheetTotal)}</s><br>` : '';
+      eq($('#eqTotal'), `${sh}<div dir="auto" class="eqlab">${esc(T.espenL)}</div>${o.espen.kcalkg} kcal × ${W} kg = <strong>${fmt(o.total)} kcal/day</strong>`);
+      eq($('#eqProt'), `${o.sheetProtein !== null ? `<s>${fmt(o.sheetProtein, 1)} g</s><br>` : ''}<div dir="auto" class="eqlab">${esc(T.espenL)}</div>${o.pf.toFixed(1)} g/kg × ${W} kg = <strong>${fmt(o.protein, 1)} g/day</strong>`);
+    } else {
     if (o.total === null) pend($('#eqTotal'), `${o.bee === null ? 'BEE' : fmt(o.bee, 1)} × ${o.af === null ? 'AF' : ff(o.af)} × ${o.inj === null ? 'IF' : ff(o.inj)} = —`);
     else eq($('#eqTotal'), `${fmt(o.bee, 1)} × ${ff(o.af)} × ${ff(o.inj)} = <strong>${fmt(o.total)} kcal/day</strong>`);
     // Protein
     if (o.protein === null) pend($('#eqProt'), `${o.pf ?? '—'} g/kg × ${a.weight ? fmt(Calc.num(a.weight), 2) : '—'} kg = —`);
     else eq($('#eqProt'), `${o.pf.toFixed(1)} g/kg × ${fmt(Calc.num(a.weight), 2)} kg = <strong>${fmt(o.protein, 1)} g/day</strong>`);
+    }
     // Balance
     const parts = [];
     if (o.oralK !== null) parts.push(`${T.oral} ${fmt(o.oralK)}`);

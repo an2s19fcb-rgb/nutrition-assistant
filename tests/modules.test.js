@@ -4,22 +4,33 @@ let n = 0; const t = (name, fn) => { fn(); n++; };
 const has = (fl, re) => fl.some((f) => re.test(f.en));
 const a = { age: 50, gender: 'm', height: 170, weight: 90, activity: 'out', injury: 'none', proteinLevel: 'normal', proteinFactor: 0.8, intakeKcal: 2500 };
 const o = Calc.compute(a);
-t('diabetes thresholds', () => {
+t('diabetes thresholds (all fields optional)', () => {
+  assert.strictEqual(M.diabetes({}).length, 0);
   assert.ok(has(M.diabetes({ hba1c: 9.4 }), /very high/)); assert.ok(has(M.diabetes({ hba1c: 7.2 }), /above the common target/)); assert.ok(has(M.diabetes({ hba1c: 6.4 }), /within/));
-  assert.ok(has(M.diabetes({ rbg: 50 }), /< 54/)); assert.ok(has(M.diabetes({ fbg: 65 }), /hypoglycaemia \(< 70\)/));
-  assert.ok(has(M.diabetes({ rbg: 220 }), /140–180/)); assert.ok(has(M.diabetes({ rbg: 350 }), /severe hyperglycaemia/)); assert.strictEqual(M.diabetes({ rbg: 150 }).length, 0);
+  assert.ok(has(M.diabetes({ glucose: 50 }), /< 54/)); assert.ok(has(M.diabetes({ glucose: 65 }), /hypoglycaemia \(< 70\)/));
+  assert.ok(has(M.diabetes({ glucose: 220 }), /140–180/)); assert.ok(has(M.diabetes({ glucose: 350 }), /severe hyperglycaemia/)); assert.strictEqual(M.diabetes({ glucose: 150 }).length, 0);
+  assert.ok(has(M.diabetes({ rbg: 220 }), /140–180/)); // older records
 });
-t('diabetes: hypo risk, kidney, sugary foods', () => {
-  assert.ok(has(M.diabetes({ insulin: 'bb', diet: ['skips'] }), /never skip/)); assert.ok(!has(M.diabetes({ insulin: 'none', diet: ['skips'] }), /never skip/));
-  assert.ok(has(M.diabetes({ comps: ['nephro'] }), /Nephropathy/));
+t('diabetes: routine and sugary foods; only 4 fields', () => {
+  assert.deepStrictEqual(M.SCHEMA.diabetes.fields.map((f) => f.k), ['type', 'glucose', 'hba1c', 'diet']);
+  assert.ok(has(M.diabetes({ diet: ['skips'] }), /Skips meals/)); assert.ok(has(M.diabetes({ diet: ['drinks'] }), /Sweetened drinks/));
   assert.ok(has(M.diabetes({}, { foods: [{ id: 'dates' }, { id: 'kunafa' }, { id: 'fish' }] }), /Dates, Kunafa\./));
 });
-t('oncology: weight loss, cachexia criterion, ESPEN range', () => {
-  const r = M.oncology({ usualW: 100, months: '3' }, a, o); assert.strictEqual(r.lossPct, 10); assert.ok(has(r.flags, /cachexia/));
-  assert.deepStrictEqual(r.energy, [2250, 2700]); assert.deepStrictEqual(r.protein, [90, 135]);
-  assert.ok(has(r.flags, /Sheet result 2925 kcal is outside/));
-  assert.ok(!has(M.oncology({ usualW: 100, months: '12' }, a, o).flags, /cachexia/));
-  assert.ok(has(M.oncology({ appetite: 'poor' }, a, o).flags, /Nutrition impact/));
+t('oncology: ESPEN replaces the sheet requirement for oncology patients only', () => {
+  assert.deepStrictEqual(M.SCHEMA.oncology.fields.map((f) => f.k), ['site', 'stage', 'treat', 'impact', 'kcalkg', 'pkg']);
+  const base = { ...a, injury: 'inf_severe' }; // sheet: 2250 x 1.3 x 1.8 = 5265
+  assert.strictEqual(Calc.compute(base).total, 5265); assert.strictEqual(Calc.compute(base).basis, 'sheet');
+  const on = { ...base, mods: { oncology: { on: true } } }, oo = Calc.compute(on);
+  assert.strictEqual(oo.basis, 'espen'); assert.strictEqual(oo.total, 2700); assert.strictEqual(oo.protein, 108); assert.strictEqual(oo.sheetTotal, 5265); // out of bed 30 kcal/kg, no impact 1.2 g/kg
+  const bed = Calc.compute({ ...on, activity: 'bed', mods: { oncology: { on: true, impact: ['nausea'] } } });
+  assert.strictEqual(bed.total, 2250); assert.strictEqual(bed.protein, 135); // 25 kcal/kg, 1.5 g/kg
+  const man = Calc.compute({ ...on, mods: { oncology: { on: true, kcalkg: '27', pkg: '1' } } });
+  assert.strictEqual(man.total, 2430); assert.strictEqual(man.protein, 90);
+  assert.strictEqual(Calc.compute({ ...base, mods: { oncology: { on: false } } }).total, 5265);
+  assert.strictEqual(Calc.compute({ ...on, intakeKcal: 2000 }).balance, 700);
+  const r = M.oncology(on.mods.oncology, on, oo); assert.ok(has(r.flags, /ESPEN \(Arends 2017\): 30 kcal\/kg = 2700 kcal\/day/)); assert.ok(has(r.flags, /sheet result 5265 kcal/));
+  assert.ok(has(M.oncology({ impact: ['appetite'] }, a, o).flags, /Nutrition impact/));
+  assert.ok(has(M.oncology({ impact: ['swallow'] }, a, o).flags, /Swallowing/));
 });
 t('weight: Mifflin, loss plan, expected change', () => {
   const r = M.weight({ goal: 'loss', method: 'mifflin', pal: 'light', targetW: 80, weeks: 20, pf: 1.0 }, a, o);
