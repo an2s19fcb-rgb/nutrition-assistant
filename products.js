@@ -4,7 +4,7 @@
   'use strict';
   // src: iq = Abbott Iraq material (slide / Iraq pack photo), label = pack label from another market, calc = derived from listed values, user = edited by the user
   const FIELDS = [
-    ['pack', 'text', 'Pack', 'العبوة'], ['serving', 'text', 'Serving', 'الحصة'], ['powder', 'num', 'Powder per serving (g)', 'البودرة لكل حصة (غم)'],
+    ['pack', 'text', 'Pack', 'العبوة'], ['serving', 'text', 'Serving', 'الحصة'], ['scoops', 'num', 'Scoops per serving', 'عدد السكوبات لكل حصة'], ['water', 'num', 'Water per serving (ml)', 'الماي لكل حصة (مل)'], ['powder', 'num', 'Powder per serving (g)', 'البودرة لكل حصة (غم)'],
     ['kcal', 'num', 'Energy per serving (kcal)', 'الطاقة لكل حصة (سعرة)'], ['protein', 'num', 'Protein per serving (g)', 'البروتين لكل حصة (غم)'],
     ['carbs', 'num', 'Carbohydrate per serving (g)', 'النشويات لكل حصة (غم)'], ['sugar', 'num', 'Sugars per serving (g)', 'السكريات لكل حصة (غم)'],
     ['fat', 'num', 'Fat per serving (g)', 'الدهون لكل حصة (غم)'], ['fibre', 'num', 'Dietary fibre per serving (g)', 'الألياف لكل حصة (غم)'],
@@ -18,7 +18,7 @@
   const v = (val, src) => ({ v: val, src });
   const DEFAULTS = [
     { id: 'ensure', name: 'Ensure Complete', ar: 'إنشور كومبليت', use: 'general', f: {
-      pack: v('400 g powder, vanilla', 'iq'), packG: v(400, 'iq'), serving: v('6 scoops + 195 ml water = 230 ml', 'iq'),
+      pack: v('400 g powder, vanilla', 'iq'), packG: v(400, 'iq'), serving: v('6 scoops + 195 ml water = 230 ml', 'iq'), scoops: v(6, 'iq'), water: v(195, 'iq'),
       kcal: v(230, 'iq'), protein: v(8.6, 'iq'), fos: v(2.3, 'iq'),
       carbs: v(30.87, 'label'), sugar: v(10.76, 'label'), fat: v(7.53, 'label'), fibre: v(2.31, 'label'), sodium: v(194, 'label'),
       powder: v(53.8, 'calc'),
@@ -39,7 +39,7 @@
       pack: v('380 g powder, vanilla', 'iq'), packG: v(380, 'iq'), kcal: v(302, 'iq'), protein: v(15.97, 'iq'), epa: v(1.105, 'iq'),
       daily: v('2 servings daily (Abbott recommendation from diagnosis)', 'iq'),
       features: v('Calorie dense; EPA to help down-regulate cancer-related inflammation; antioxidant vitamins C and E; scFOS fibre; MCT fat', 'iq'),
-      serving: v('240 ml: 95 ml water + powder, then 95 ml water', 'label'), powder: v(75, 'label'),
+      serving: v('240 ml: 95 ml water + powder, then 95 ml water', 'label'), powder: v(75, 'label'), water: v(190, 'label'),
       admin: v('Standard reconstitution 312.4 g powder per 1 L water; about 1.26 kcal/ml.', 'label'),
       storage: v('Opened: cool dry place, use within 2 weeks. Reconstituted: use within 24 hours.', 'label'),
       evidence: v('Fearon 2006; Wigmore 1996, 2000; Gogos 1998 (cited on pack). ProSure core claims 29-Oct-2013; ProSure S746 product monograph (cited on Abbott slide).', 'iq')
@@ -74,6 +74,14 @@
     const n = Math.max(0.5, Math.round((kGap / kcal) * 2) / 2);
     return { n, kcal: Math.round(n * kcal), protein: val(p, 'protein') ? Calc.round(n * val(p, 'protein'), 1) : null };
   }
-  const api = { FIELDS, DEFAULTS, SRC, merged, val, derived, servingsFor };
+  // How to prepare n servings, only from the library values (scoops / powder and water). missing lists what is not in the library.
+  function prep(p, n, lang) {
+    const ar = lang === 'ar', sc = val(p, 'scoops'), pw = val(p, 'powder'), w = val(p, 'water'), out = [], missing = [];
+    const q = (x) => Math.round(x * n * 10) / 10;
+    if (sc) out.push(`${q(sc)} ${ar ? 'سكوب' : 'scoops'}`); else if (pw) out.push(`${Math.round(pw * n)} ${ar ? 'غم بودرة' : 'g powder'}`); else missing.push('scoops');
+    if (w) out.push(`${Math.round(w * n)} ${ar ? 'مل ماي' : 'ml water'}`); else missing.push('water');
+    return { text: out.join(' + '), missing };
+  }
+  const api = { FIELDS, DEFAULTS, SRC, merged, val, derived, servingsFor, prep };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Products = api;
 })(typeof self !== 'undefined' ? self : this);

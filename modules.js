@@ -32,24 +32,14 @@
     weight: {
       en: 'Weight management', ar: 'إدارة الوزن',
       fields: [
-        { k: 'goal', t: 'one', en: 'Goal', ar: 'الهدف', opts: [o_('loss', 'Weight loss', 'إنقاص الوزن'), o_('gain', 'Weight gain', 'زيادة الوزن'), o_('maintain', 'Maintain weight', 'المحافظة على الوزن')] },
-        { k: 'usualW', t: 'sel', en: 'Usual weight', ar: 'الوزن المعتاد', unit: { en: 'kg', ar: 'kg' }, opts: range(30, 200, 5) },
-        { k: 'prevW', t: 'sel', en: 'Previous weight', ar: 'الوزن السابق', unit: { en: 'kg', ar: 'kg' }, opts: range(30, 200, 5) },
-        { k: 'prevDate', t: 'date', en: 'Previous weight date', ar: 'تاريخ الوزن السابق' },
-        { k: 'targetW', t: 'sel', en: 'Target weight', ar: 'الوزن المستهدف', unit: { en: 'kg', ar: 'kg' }, opts: range(30, 200, 5) },
-        { k: 'weeks', t: 'sel', en: 'Target duration', ar: 'المدة المستهدفة', unit: { en: 'weeks', ar: 'أسبوع' }, opts: [4, 8, 12, 16, 20, 24, 36, 52] },
-        { k: 'pal', t: 'one', en: 'Physical activity level', ar: 'مستوى النشاط البدني', opts: [o_('sed', 'Sedentary ×1.2', 'خامل ×1.2'), o_('light', 'Light ×1.375', 'خفيف ×1.375'), o_('mod', 'Moderate ×1.55', 'متوسط ×1.55'), o_('active', 'Active ×1.725', 'نشيط ×1.725')] },
-        { k: 'exercise', t: 'text', en: 'Exercise type and frequency', ar: 'نوع الرياضة وتكرارها' },
-        { k: 'appetite', t: 'one', en: 'Appetite', ar: 'الشهية', opts: [o_('good', 'Good', 'جيدة'), o_('fair', 'Fair', 'متوسطة'), o_('poor', 'Poor', 'ضعيفة')] },
-        { k: 'habits', t: 'text', en: 'Dietary habits', ar: 'العادات الغذائية' },
-        { k: 'meds', t: 'many', en: 'Medications affecting weight', ar: 'أدوية تؤثر على الوزن', opts: [o_('steroids', 'Steroids', 'ستيرويدات'), o_('insulin', 'Insulin', 'أنسولين'), o_('antipsych', 'Antipsychotics', 'مضادات الذهان'), o_('antidep', 'Antidepressants', 'مضادات الاكتئاب'), o_('antiepi', 'Antiepileptics', 'مضادات الصرع'), o_('other', 'Other', 'أخرى')] },
-        { k: 'edema', t: 'one', en: 'Oedema', ar: 'الوذمة', opts: [o_('none', 'None', 'لا يوجد'), o_('mild', 'Mild', 'خفيفة'), o_('moderate', 'Moderate', 'متوسطة'), o_('severe', 'Severe', 'شديدة')] },
-        { k: 'ascites', t: 'one', en: 'Ascites', ar: 'الحبن (سوائل البطن)', opts: [o_('no', 'No', 'لا'), o_('yes', 'Yes', 'نعم')] },
-        { k: 'pregnant', t: 'one', en: 'Pregnancy', ar: 'الحمل', female: true, opts: [o_('no', 'No', 'لا'), o_('yes', 'Yes', 'نعم')] },
-        { k: 'attempts', t: 'text', en: 'Previous weight management attempts', ar: 'محاولات سابقة لإدارة الوزن' },
-        { k: 'method', t: 'one', en: 'Energy estimation method', ar: 'طريقة حساب الطاقة', opts: [o_('mifflin', 'Mifflin-St Jeor × activity', 'Mifflin-St Jeor × النشاط'), o_('kcalkg', 'kcal per kg', 'سعرة لكل كغم'), o_('sheet', 'Abbott sheet result', 'نتيجة شيت Abbott')] },
-        { k: 'kcalkg', t: 'sel', en: 'kcal per kg', ar: 'سعرة لكل كغم', unit: { en: 'kcal/kg', ar: 'kcal/kg' }, opts: range(20, 35, 1), when: (m) => m.method === 'kcalkg' },
-        { k: 'pf', t: 'sel', en: 'Protein factor', ar: 'معامل البروتين', unit: { en: 'g/kg', ar: 'g/kg' }, opts: range(0.8, 2.0, 0.1) }
+        { k: 'curW', t: 'auto', en: 'Current weight', ar: 'الوزن الحالي' },
+        { k: 'goal', t: 'one', en: 'Plan', ar: 'الخطة', opts: [o_('loss', 'Weight loss', 'إنقاص الوزن'), o_('gain', 'Weight gain', 'زيادة الوزن'), o_('maintain', 'Maintain weight', 'تثبيت الوزن')] },
+        { k: 'reason', t: 'text', en: 'Reason for the weight gain / loss (optional)', ar: 'سبب الزيادة أو النقصان (اختياري)' },
+        { k: 'trend', t: 'one', en: 'Weight history', ar: 'تاريخ الوزن', opts: [o_('up', 'Increasing', 'في زيادة'), o_('down', 'Decreasing', 'في نزول')] },
+        { k: 'life', t: 'one', en: 'Lifestyle', ar: 'اللايف ستايل', opts: [o_('sed', 'Inactive', 'خامل'), o_('mod', 'Moderate', 'متوسط'), o_('normal', 'Normal', 'عادي'), o_('high', 'Very active', 'كثير')] },
+        { k: 'app', t: 'one', en: 'Appetite', ar: 'الشهية', opts: [o_('low', 'Low, limited', 'قليلة محدودة'), o_('normal', 'Normal, routine', 'عادية روتين'), o_('more', 'Eats more of everything', 'زيادة من كل شيء'), o_('snacks', 'Extra snacks only', 'زيادة في السناكز فقط')] },
+        { k: 'chronic', t: 'text', en: 'Chronic diseases', ar: 'الأمراض المزمنة' },
+        { k: 'drugs', t: 'text', en: 'Medications that affect weight', ar: 'علاجات مؤثرة' }
       ]
     }
   };
@@ -93,74 +83,126 @@
     return { flags: out, lossPct: null, impact: imp };
   }
 
-  // Weight management
+  // Weight management: Mifflin-St Jeor x lifestyle, a goal-based adjustment, and a weekly meal plan from the sheet foods.
+  // Lifestyle factors in the order Ayub listed them (inactive -> very active).
+  const LIFE = { sed: 1.2, mod: 1.375, normal: 1.55, high: 1.725 };
+  const ADJ = { loss: -500, gain: 500, maintain: 0 };      // ~0.5 kg per week either way (7,700 kcal per kg)
+  const PF = { loss: 1.2, maintain: 1.0, gain: 1.5 };      // g protein per kg (reference weight)
+  // Words recognised in the free-text chronic diseases and medications (Arabic and English)
+  const KW = {
+    dm: /سكر|diabet|\bdm\b|t2dm|انسولين|insulin|metformin|ميتفورمين|جلوكوفاج|glucophage|gliclazide|كلكلازايد|glibenclamide|جلبنكلامايد|daonil|داونيل/i,
+    htn: /ضغط|hypertens|\bhtn\b/i,
+    ckd: /كلى|كلية|كلوي|ckd|renal|kidney|غسيل|dialysis/i,
+    dialysis: /غسيل|dialysis|ديلزة/i,
+    heart: /قلب|heart|cardiac|ذبحة|جلطة|شرايين|كوليسترول|كولسترول|cholesterol|دهون الدم|lipid|ihd|cad\b/i,
+    gout: /نقرس|gout|uric|يوريك/i,
+    liver: /كبد|liver|cirrho|تشمع/i,
+    thyroid: /غدة|درقية|درقي|thyroid|thyroxine|ثايروكسين|levothyrox|eltroxin|التروكسين/i,
+    steroid: /كورتيزون|cortison|ستيرويد|steroid|prednis|بريدنيزولون|dexameth|ديكساميثازون|hydrocortison/i,
+    insulin: /انسولين|insulin/i,
+    su: /gliclazide|كلكلازايد|glibenclamide|جلبنكلامايد|glimepiride|اماريل|amaryl|daonil|داونيل/i,
+    psych: /olanzapin|اولانزابين|risperid|ريسبريدون|quetiapin|كويتابين|clozapin|mirtazapin|ميرتازابين|amitriptylin|اميتريبتيلين|valpro|فالبروات|depakin|ديباكين|lithium|ليثيوم/i
+  };
+  function conditions(m = {}, a = {}) {
+    const txt = `${m.chronic || ''} ${m.drugs || ''}`, drugs = m.drugs || '', M = a.mods || {};
+    const c = {}; for (const k of ['dm', 'htn', 'ckd', 'dialysis', 'heart', 'gout', 'liver', 'thyroid']) c[k] = KW[k].test(txt);
+    if (M.diabetes && M.diabetes.on) c.dm = true;
+    c.onc = !!(M.oncology && M.oncology.on);
+    for (const k of ['steroid', 'insulin', 'su', 'psych']) c[k] = KW[k].test(drugs);
+    return c;
+  }
+  function suggestGoal(bmi, trend) {
+    if (bmi === null || bmi === undefined) return null;
+    if (bmi < 18.5) return 'gain';
+    if (bmi >= 25) return 'loss';
+    return trend === 'down' && bmi < 20 ? 'gain' : 'maintain';
+  }
+  function autoProduct(c) { return c.onc ? 'prosure' : c.dm ? 'glucerna' : 'ensure'; }
+  function servingsAuto(goal, c, app) {
+    if (c.ckd) return 0; // standard supplements may not suit kidney disease: the specialist chooses
+    if (c.onc) return 2; // Abbott recommendation for ProSure
+    let n = goal === 'gain' ? 2 : 1;
+    if (app === 'low') n += 1;
+    return Math.min(3, n);
+  }
+
   function weight(m = {}, a = {}, o = {}, ctx = {}) {
     const W = num(a.weight), H = num(a.height), A = num(a.age), male = a.gender === 'm';
-    const T = num(m.targetW), wk = num(m.weeks), U = num(m.usualW), P = num(m.prevW);
-    const res = { flags: [], bmi: o.bmi ?? null, targetBmi: null, chUsual: null, chPrev: null, eer: null, adj: null, target: null, protein: null, expected: null, rate: null, blocked: false, method: m.method || null };
+    const c = conditions(m, a), goal = m.goal || null;
+    const res = { flags: [], curW: W, bmi: o.bmi ?? null, cond: c, goal, suggest: suggestGoal(o.bmi, m.trend), bmr: null, eer: null, pal: LIFE[m.life] || null, adj: null, target: null, pf: null, refW: null, protein: null, blocked: false, prod: null, servings: 0, plan: null };
     const add = (lvl, en, ar) => res.flags.push(F(lvl, en, ar));
-    if (T !== null && H) res.targetBmi = r(T / Math.pow(H / 100, 2), 1);
-    if (W !== null && U) res.chUsual = r(((W - U) / U) * 100, 1);
-    if (W !== null && P) res.chPrev = r(((W - P) / P) * 100, 1);
-    // energy estimate by the method the clinician picked
-    if (m.method === 'mifflin') {
-      if (W !== null && H !== null && A !== null && a.gender && PAL[m.pal]) res.eer = r((10 * W + 6.25 * H - 5 * A + (male ? 5 : -161)) * PAL[m.pal], 0);
-      else add('info', 'Mifflin-St Jeor needs weight, height, age, gender and activity level.', 'معادلة Mifflin-St Jeor تحتاج الوزن والطول والعمر والجنس ومستوى النشاط.');
-    } else if (m.method === 'kcalkg') { if (W !== null && num(m.kcalkg) !== null) res.eer = r(num(m.kcalkg) * W, 0); }
-    else if (m.method === 'sheet') { if (o.total) res.eer = r(o.total, 0); }
+    if (W === null) add('info', 'Enter the weight in the basic assessment first.', 'أدخل الوزن بالتقييم الأساسي أولاً.');
+    // Energy: Mifflin-St Jeor (1990) x lifestyle factor
+    if (W !== null && H !== null && A !== null && a.gender) res.bmr = r(10 * W + 6.25 * H - 5 * A + (male ? 5 : -161), 1);
+    else if (W !== null) add('info', 'Energy needs weight, height, age and gender from the basic assessment.', 'حساب الطاقة يحتاج الوزن والطول والعمر والجنس من التقييم الأساسي.');
+    if (res.bmr !== null && res.pal) res.eer = r(res.bmr * res.pal, 0);
+    else if (res.bmr !== null) add('info', 'Choose the lifestyle to calculate energy.', 'اختار اللايف ستايل حتى تنحسب الطاقة.');
 
-    // safety: conditions where weight loss must not be proposed automatically
+    // Safety: conditions where weight loss must not be proposed automatically
     const why = [];
     if (A !== null && A < 18) why.push(['age under 18', 'العمر أقل من 18']);
-    if (m.pregnant === 'yes') why.push(['pregnancy', 'الحمل']);
     if (o.bmi !== null && o.bmi !== undefined && o.bmi < 18.5) why.push(['BMI below 18.5', 'BMI أقل من 18.5']);
-    if (res.chUsual !== null && res.chUsual <= -5) why.push([`${Math.abs(res.chUsual)}% loss from usual weight`, `نقص ${Math.abs(res.chUsual)}% عن الوزن المعتاد`]);
     if (ctx.findings && (ctx.findings.includes('weight_loss') || ctx.findings.includes('poor_intake'))) why.push(['unintentional weight loss or poor intake noted', 'تسجيل نقص وزن غير مقصود أو ضعف متناول']);
-    if (ctx.oncologyRisk) why.push(['cancer-related nutritional risk', 'خطر تغذوي مرتبط بالسرطان']);
+    if (ctx.oncologyRisk || c.onc) why.push(['cancer-related nutritional risk', 'خطر تغذوي مرتبط بالسرطان']);
     if (o.total && o.intake !== null && o.intake !== undefined && o.intake / o.total < 0.5) why.push(['intake below 50% of requirement', 'المتناول أقل من 50% من الاحتياج']);
-    if (m.goal === 'loss' && why.length) {
+    if (goal === 'loss' && why.length) {
       if (!m.override) { res.blocked = true; add('alert', `Weight loss is not proposed: ${why.map((x) => x[0]).join('; ')}. A clinician override with a reason is required.`, `لا يُقترح إنقاص الوزن: ${why.map((x) => x[1]).join('؛ ')}. يلزم تجاوز من الطبيب مع ذكر السبب.`); }
       else add('warn', `Clinician override: ${m.overrideWhy || '(no reason entered)'}`, `تجاوز من الطبيب: ${m.overrideWhy || '(بدون سبب)'}`);
     }
-    if (A !== null && A < 18) add('alert', 'Under 18: adult BMI categories do not apply; use BMI-for-age (WHO growth reference) and paediatric review.', 'أقل من 18 سنة: تصنيفات BMI للبالغين لا تنطبق؛ يُستخدم BMI حسب العمر (مرجع WHO) ومراجعة أطفال.');
-    if (m.pregnant === 'yes') add('alert', 'Pregnancy: weight goals and energy needs follow obstetric guidance; refer to the specialist.', 'الحمل: أهداف الوزن واحتياج الطاقة حسب توصيات التوليد؛ إحالة للأخصائي.');
-    if (m.edema && m.edema !== 'none') add('warn', 'Oedema present: measured weight overestimates true (dry) weight; interpret BMI and weight change with caution.', 'وجود وذمة: الوزن المقاس أعلى من الوزن الحقيقي (الجاف)؛ يُفسّر BMI وتغيّر الوزن بحذر.');
-    if (m.ascites === 'yes') add('warn', 'Ascites: fluid inflates body weight; use estimated dry weight for calculations if available.', 'الحبن: السوائل ترفع الوزن؛ يُستخدم الوزن الجاف التقديري بالحسابات إن توفّر.');
+    if (A !== null && A < 18) add('alert', 'Under 18: adult BMI categories and these plans do not apply; paediatric review.', 'أقل من 18 سنة: تصنيفات BMI للبالغين وهذي الخطط ما تنطبق؛ مراجعة أطفال.');
+    if (goal && res.suggest && goal !== res.suggest) add('warn', `BMI ${o.bmi} suggests "${res.suggest === 'loss' ? 'weight loss' : res.suggest === 'gain' ? 'weight gain' : 'maintain weight'}"; confirm the chosen plan with the specialist.`, `BMI ${o.bmi} يقترح "${res.suggest === 'loss' ? 'إنقاص الوزن' : res.suggest === 'gain' ? 'زيادة الوزن' : 'تثبيت الوزن'}"؛ تأكد من الخطة المختارة ويا الأخصائي.`);
+    if (m.trend === 'down' && goal === 'loss') add('warn', 'Weight is already decreasing: confirm the loss is intended and record the reason.', 'الوزن أصلاً بنزول: تأكد إن النزول مقصود وسجّل السبب.');
+    if (m.trend === 'down' && !m.reason) add('info', 'Weight decreasing without a recorded reason: unintentional loss needs medical review.', 'الوزن بنزول بدون سبب مسجّل: النزول غير المقصود يحتاج مراجعة طبية.');
 
-    if (m.goal && W !== null && res.eer !== null && !res.blocked) {
-      if (m.goal === 'maintain') { res.adj = 0; }
-      else if (T !== null && wk) {
-        const d = T - W;
-        if ((m.goal === 'loss' && d >= 0) || (m.goal === 'gain' && d <= 0)) add('warn', 'Target weight does not match the selected goal.', 'الوزن المستهدف ما يطابق الهدف المختار.');
-        else {
-          res.rate = r(d / wk, 2); res.adj = r((res.rate * 7700) / 7, 0);
-          if (m.goal === 'loss' && res.rate < -1) add('warn', `Planned loss ${Math.abs(res.rate)} kg/week is faster than the usual 0.5–1 kg/week.`, `النقص المخطط ${Math.abs(res.rate)} كغم/أسبوع أسرع من المعتاد 0.5–1 كغم/أسبوع.`);
-          if (m.goal === 'gain' && res.rate > 0.5) add('warn', `Planned gain ${res.rate} kg/week is fast; review feasibility.`, `الزيادة المخططة ${res.rate} كغم/أسبوع سريعة؛ تُراجع إمكانيتها.`);
-        }
-      }
-      if (res.adj !== null) {
-        res.target = num(m.adjKcal) !== null ? num(m.adjKcal) : r(res.eer + res.adj, 0);
-        res.expected = wk ? r(((res.target - res.eer) * 7 * wk) / 7700, 1) : null;
-        const floor = male ? 1500 : 1200;
-        if (m.goal === 'loss' && res.target < floor) add('warn', `Energy target ${res.target} kcal is below ${floor} kcal/day; needs close supervision.`, `هدف الطاقة ${res.target} سعرة أقل من ${floor} سعرة/يوم؛ يحتاج متابعة دقيقة.`);
-      }
+    // Target energy and protein
+    if (goal && res.eer !== null && !res.blocked) {
+      res.adj = ADJ[goal];
+      let t = res.eer + res.adj; const floor = male ? 1500 : 1200;
+      if (goal === 'loss' && t < floor) { add('warn', `Deficit limited: ${res.eer} − 500 is below ${floor} kcal/day, so the target is set to ${floor}.`, `العجز محدود: ${res.eer} − 500 أقل من ${floor} سعرة/يوم، فالهدف صار ${floor}.`); t = floor; res.adj = floor - res.eer; }
+      res.target = num(m.adjKcal) !== null ? num(m.adjKcal) : r(t, 0);
+      if (goal === 'loss' && res.target < floor) add('warn', `Energy target ${res.target} kcal is below ${floor} kcal/day; needs close supervision.`, `هدف الطاقة ${res.target} سعرة أقل من ${floor} سعرة/يوم؛ يحتاج متابعة دقيقة.`);
     }
-    if (res.targetBmi !== null && res.targetBmi < 18.5) add('warn', `Target BMI ${res.targetBmi} is below 18.5.`, `BMI المستهدف ${res.targetBmi} أقل من 18.5.`);
-    const pf = num(m.pf);
-    if (pf !== null && W !== null) res.protein = r(pf * W, 1);
-    if (res.target !== null && !m.approved) add('info', 'Calorie and protein targets are proposed until a clinician approves them.', 'أهداف السعرات والبروتين مقترحة لحين موافقة الطبيب.');
-    // progress
+    if (goal && W !== null) {
+      res.refW = o.bmi >= 30 && H ? r(25 * Math.pow(H / 100, 2), 1) : W;
+      res.pf = num(m.pf) !== null ? num(m.pf) : PF[goal];
+      if (c.ckd && !c.dialysis && num(m.pf) === null && res.pf > 0.8) { res.pf = 0.8; }
+      res.protein = r(res.pf * res.refW, 1);
+    }
+    // Disease notes
+    if (c.ckd) add('alert', c.dialysis ? 'Dialysis: protein, potassium, phosphate and fluid targets are set by the nephrology team; plan needs their review.' : 'Kidney disease: protein limited to 0.8 g/kg (KDIGO) until the specialist decides; standard supplements may not suit, so none are added automatically.', c.dialysis ? 'غسيل كلى: البروتين والبوتاسيوم والفسفور والسوائل يحددها فريق الكلى؛ الخطة تحتاج مراجعتهم.' : 'مرض كلى: البروتين محدود 0.8 غم/كغم (KDIGO) لحين قرار الأخصائي؛ المكملات العادية ممكن ما تناسب فما تنضاف تلقائياً.');
+    if (c.dm) add('info', 'Diabetes: barley bread, limited rice/pasta portions, no sweets or sugary fruit in the plan; Glucerna is the default supplement.', 'السكري: خبز شعير، كمية تمن/معكرونة محدودة، بدون حلويات أو فواكه عالية السكر بالخطة؛ المكمل الافتراضي جلوسيرنا.');
+    if (c.htn) add('info', 'High blood pressure: olives removed from the plan; low salt, no pickles or salty cheese.', 'الضغط: انشال الزيتون من الخطة؛ ملح قليل، بدون طرشي أو جبن مالح.');
+    if (c.heart) add('info', 'Heart / cholesterol: lamb and kabab replaced with chicken; no ghee, butter or cream.', 'القلب / الكوليسترول: اللحم والكباب تبدّل بدجاج؛ بدون دهن حر أو زبدة أو قشطة.');
+    if (c.gout) add('info', 'Gout: red meat replaced with chicken; no organ meats.', 'النقرس: اللحم الأحمر تبدّل بدجاج؛ بدون معلاك أو كبدة.');
+    if (c.liver) add('warn', 'Liver disease: energy and protein targets need the specialist\'s review.', 'مرض كبد: أهداف الطاقة والبروتين تحتاج مراجعة الأخصائي.');
+    if (c.thyroid) add('info', 'Thyroid disease can change weight; check that it is controlled before judging progress.', 'أمراض الغدة ممكن تغيّر الوزن؛ يُتأكد إنها مسيطر عليها قبل تقييم التقدم.');
+    if (c.steroid) add('warn', 'Steroids can raise appetite, weight and blood glucose.', 'الكورتيزون ممكن يزيد الشهية والوزن والسكر.');
+    if (c.insulin || c.su) add('warn', `${c.insulin ? 'Insulin' : 'Sulfonylurea'}: risk of low glucose if meals are skipped or calories cut; the physician adjusts doses, not the plan.`, `${c.insulin ? 'الأنسولين' : 'السلفونيل يوريا'}: خطر هبوط سكر إذا تركوا وجبة أو قلّت السعرات؛ الطبيب يعدّل الجرعة مو الخطة.`);
+    if (c.psych) add('warn', 'This medication can increase appetite and weight; do not stop it, discuss with the physician.', 'هذا العلاج ممكن يزيد الشهية والوزن؛ لا يوقف، يُناقش ويا الطبيب.');
+    if (m.app === 'low' && goal === 'loss') add('warn', 'Low appetite with a weight-loss plan: check intake is not too low.', 'شهية قليلة ويا خطة إنقاص: يُتأكد إن المتناول مو قليل كلش.');
+
+    // Supplement and weekly plan
+    if (goal && !res.blocked) {
+      const list = ctx.products || [], pid = m.prod && m.prod !== 'auto' ? m.prod : autoProduct(c);
+      res.prodAuto = autoProduct(c);
+      res.prod = list.find((p) => p.id === pid) || null;
+      res.servings = m.suppN !== undefined && m.suppN !== '' && num(m.suppN) !== null ? num(m.suppN) : servingsAuto(goal, c, m.app);
+      const val = (k) => (res.prod && res.prod.f && res.prod.f[k] && res.prod.f[k].v !== '' ? num(res.prod.f[k].v) : null);
+      if (res.prod && res.servings && val('kcal') === null) add('warn', `${res.prod.name}: energy value missing in the product library, so it is not counted.`, `${res.prod.ar}: قيمة الطاقة ناقصة بمكتبة المنتجات، فما انحسبت.`);
+      const MP = root.MealPlan || (typeof require !== 'undefined' ? require('./mealplan.js') : null);
+      if (res.target !== null && MP) res.plan = MP.week({ goal, kcal: res.target, protein: res.protein, cond: c, appetite: m.app, prod: res.prod && res.servings ? { id: res.prod.id, kcal: val('kcal'), protein: val('protein') } : null, servings: res.prod ? res.servings : 0 });
+    }
+    if (res.target !== null && !m.approved) add('info', 'Calorie and protein targets and the meal plan are proposed until a clinician approves them.', 'أهداف السعرات والبروتين والخطة الغذائية مقترحة لحين موافقة الطبيب.');
+    // progress log
     const log = (m.log || []).filter((x) => x && x.date && num(x.w) !== null).sort((x, y) => (x.date < y.date ? -1 : 1));
     res.log = log;
     if (log.length) {
       const first = num(log[0].w), last = num(log[log.length - 1].w);
       res.first = first; res.last = last; res.change = r(last - first, 1);
-      if (T !== null && first !== T) res.progress = Math.max(0, Math.min(100, Math.round(((first - last) / (first - T)) * 100)));
       if (H) { res.firstBmi = r(first / Math.pow(H / 100, 2), 1); res.lastBmi = r(last / Math.pow(H / 100, 2), 1); }
     }
     return res;
   }
-
-  const api = { SCHEMA, PAL, diabetes, oncology, weight };
+  const api = { SCHEMA, PAL, LIFE, ADJ, PF, KW, conditions, suggestGoal, autoProduct, servingsAuto, diabetes, oncology, weight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Mods = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -135,3 +135,11 @@ h3.sub{margin:14px 0 8px;font-size:15px}
 .tabs button{font-size:11px}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.cmp td:first-child{white-space:normal;min-width:8em}
 .cmp{font-size:13px}.cmp th,.cmp td{padding:7px 4px}.cmp td:first-child{min-width:6.5em}.cmp thead th{font-size:13px;white-space:normal}
+/* weekly meal plan */
+.ptab{border-collapse:separate;border-spacing:0;font-size:13px;min-width:860px}
+.ptab th,.ptab td{border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line);padding:7px 6px;vertical-align:top;text-align:start;line-height:1.4}
+.ptab thead th{color:var(--blue);background:var(--blue-soft);font-weight:600;white-space:nowrap}
+.ptab tbody th,.ptab tfoot th{position:sticky;inset-inline-start:0;background:var(--card);white-space:nowrap;font-weight:600;z-index:1}
+.ptab td{min-width:120px}.ptab td small{display:block;color:var(--mute);margin-top:3px;white-space:nowrap}
+.ptab td.sp{background:var(--sage-soft)}.ptab td.e{color:var(--mute);text-align:center;min-width:40px}
+.ptab td.n{white-space:nowrap;font-variant-numeric:tabular-nums;min-width:80px}

@@ -26,7 +26,7 @@ t('one concise plan: meals with supplement servings between them', () => {
   const a = { ...base, intakeKcal: 1600 }, o = Calc.compute(a); // gap 500 kcal -> Ensure 2 servings
   const en = S.compose({ f: ['poor_intake', 'low_protein'] }, o, 'en', '2026-12-11', a);
   assert.match(en, /Target 2,100 kcal · 56 g protein \| Gap 500 kcal · 36 g/);
-  assert.match(en, /Daily plan \(Ensure Complete\):\n08:00  Small meal\n11:00  Ensure Complete 1 serving \(230 kcal, 8.6 g\)\n14:00  Small meal\n17:00  Ensure Complete 1 serving/);
+  assert.match(en, /Daily plan \(Ensure Complete\):\n08:00  Small meal\n11:00  Ensure Complete 1 serving = 6 scoops \+ 195 ml water \(230 kcal, 8.6 g\)\n14:00  Small meal\n17:00  Ensure Complete 1 serving/);
   assert.match(en, /22:00  Snack/); assert.match(en, /Add protein: 100 g Fish \(23 g\)/); assert.match(en, /Avoid: skipping meals/);
   assert.ok(en.split('\n').length < 20, 'short'); assert.ok(!/undefined|NaN/.test(en));
   assert.strictEqual(S.compose({ f: [] }, o, 'en'), '');
@@ -34,7 +34,7 @@ t('one concise plan: meals with supplement servings between them', () => {
 });
 t('half servings, more than 3, product choice', () => {
   const a = { ...base, intakeKcal: 1990 }, o = Calc.compute(a); // gap 110 -> 0.5 serving
-  assert.match(S.compose({ f: ['supplement'] }, o, 'en', '', a), /11:00  Ensure Complete ½ serving \(115 kcal/);
+  assert.match(S.compose({ f: ['supplement'] }, o, 'en', '', a), /11:00  Ensure Complete ½ serving = 3 scoops \+ 98 ml water \(115 kcal/);
   const big = S.compose({ f: ['supplement'] }, Calc.compute(base), 'en', '', base); assert.match(big, /more than 3 servings/);
   assert.match(S.compose({ f: ['supplement'], prod: 'prosure' }, o, 'en', '', a), /ProSure ½ serving/);
 });
@@ -49,5 +49,28 @@ t('oncology patient: ProSure, ESPEN target, symptom tips, food safety on chemo',
   const en = S.compose({ f: ['supplement'] }, o, 'en', '', a);
   assert.match(en, /Target 1,750 kcal · 105 g protein \(ESPEN oncology\)/); assert.match(en, /Daily plan \(ProSure\)/);
   assert.match(en, /cold or room-temperature/); assert.match(en, /raw or undercooked/);
+});
+t('supplement preparation from the product library; missing values flagged', () => {
+  global.Products = require(path.join(dir, 'products.js'));
+  const P = global.Products.merged(null), g = P.find((p) => p.id === 'glucerna'), pr = P.find((p) => p.id === 'prosure');
+  assert.match(S.suppLine(P[0], 2, 'ar'), /إنشور كومبليت 2 حصص = 12 سكوب \+ 390 مل ماي \(460 kcal/);
+  assert.match(S.suppLine(g, 1, 'en'), /Glucerna 1 serving \(226 kcal, 10.2 g\) \[preparation amount missing/);
+  assert.match(S.suppLine(pr, 1, 'en'), /ProSure 1 serving = 75 g powder \+ 190 ml water \(302 kcal/);
+});
+t('NPO: fluids by mouth -> soups + supplement; N.G tube -> feeds; nothing by mouth -> no oral plan', () => {
+  global.MealPlan = require(path.join(dir, 'mealplan.js')); global.Mods = require(path.join(dir, 'modules.js'));
+  S.setProducts(global.Products.merged(null));
+  const a = { ...base, npo: true, npoRoute: 'oral' }, o = Calc.compute(a); // gap 2,100 -> 6 servings max (9 needed)
+  const oral = S.compose({ f: [] }, o, 'en', '', a);
+  assert.match(oral, /NPO · oral fluids only/); assert.match(oral, /08:00  lentil soup/); assert.match(oral, /11:00  Ensure Complete 2 servings = 12 scoops \+ 390 ml water/); assert.match(oral, /more than 6 servings/);
+  const ng = S.compose({ f: [] }, o, 'en', '', { ...a, npoRoute: 'ng' });
+  assert.match(ng, /23:00  Ensure Complete 1 serving = 6 scoops \+ 195 ml water \(230 kcal, 8.6 g\) by N.G tube/); assert.ok(!/soup/.test(ng));
+  assert.match(S.compose({ f: [] }, o, 'en', '', { ...a, npoRoute: 'none' }), /Nothing by mouth: no oral plan/);
+});
+t('weight management drives the smart note', () => {
+  const a = { ...base, intakeKcal: 2000, mods: { weight: { on: true, goal: 'loss', life: 'sed', app: 'snacks', reason: 'stress eating', chronic: 'ضغط' } } };
+  a.weight = 95; const o = Calc.compute(a), en = S.compose({ f: [] }, o, 'en', '', a);
+  assert.match(en, /Weight management: Weight loss · BMI 32.9 · 95 kg/); assert.match(en, /Reason: stress eating/);
+  assert.match(en, /Day 1 of the weekly plan/); assert.match(en, /17:00  Ensure Complete 1 serving = 6 scoops/); assert.match(en, /snacks are fruit or cucumber only/); assert.match(en, /pickles/);
 });
 console.log(`smart tests passed: ${n}`);
