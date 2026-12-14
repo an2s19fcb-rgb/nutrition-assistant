@@ -104,7 +104,7 @@ const URL_ = process.argv[2], SHOTS = process.argv[3];
   const pt = await p.textContent('#wmPlan');
   assert.strictEqual(await p.locator('#wmPlan tbody tr').count(), 7); assert.match(pt, /Glucerna/); assert.match(pt, /Breakfast/); assert.ok(!/Olives/.test(pt)); ok('Weekly 7-day table; diabetes -> Glucerna; hypertension -> no olives');
   note = await p.inputValue('#smText');
-  assert.match(note, /Weight management: Weight gain · BMI 24.2 · 70 kg/); assert.match(note, /Reason: after surgery/); assert.match(note, /Day 1 of the weekly plan/); assert.match(note, /Glucerna 1 serving.*\[preparation amount missing/); ok('Smart note follows the weight plan; missing Glucerna preparation flagged');
+  assert.match(note, /Weight management: Weight gain · BMI 24.2 · 70 kg/); assert.match(note, /Reason: after surgery/); assert.match(note, /Day 1 of the weekly plan/); assert.match(note, /08:00  Breakfast replacement: Glucerna 1 serving = 5 scoops \+ 200 ml water/); assert.match(note, /17:00  Snack replacement: Glucerna/); ok("Smart note follows the weight plan; Glucerna by Abbott BMI plan (BMI 24.2: replace breakfast + snack), 5 scoops + 200 ml");
   await p.click('[data-wprod=ensure]'); note = await p.inputValue('#smText'); assert.match(note, /Ensure Complete 1 serving = 6 scoops \+ 195 ml water \(230 kcal, 8.6 g\)/); ok('Supplement switch: Ensure with scoops and water');
   await p.check('[data-mk="weight.approved"]'); assert.match(await p.textContent('#modres-weight'), /Approved/); ok('Clinician approval');
   await p.click('#mod-weight details:last-of-type summary');

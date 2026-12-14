@@ -90,4 +90,12 @@ t('weight: progress tracker', () => {
   const r = M.weight({ log: [{ date: '2026-12-20', w: 88 }, { date: '2026-12-01', w: 90 }, { date: '2027-01-10', w: 85 }] }, a, o);
   assert.deepStrictEqual(r.log.map((x) => x.w), [90, 88, 85]); assert.strictEqual(r.change, -5); assert.strictEqual(r.firstBmi, 31.1); assert.strictEqual(r.lastBmi, 29.4);
 });
+t('weight: Glucerna follows the Abbott BMI plan', () => {
+  const dm = (w) => { const x = { ...a, weight: w, mods: { diabetes: { on: true } } }; return M.weight({ goal: w < 55 ? 'gain' : w < 70 ? 'maintain' : 'loss', life: 'mod' }, x, Calc.compute(x), ctx); };
+  const over = dm(90); assert.strictEqual(over.glu, 'over'); assert.strictEqual(over.servings, 2);
+  for (const d of over.plan.days) { const b = d.slots[0], s2 = d.slots[3]; assert.strictEqual(b.kind, 'supp'); assert.strictEqual(b.rep, 'meal'); assert.strictEqual(s2.rep, 'snack'); assert.ok(Math.abs(d.kcal - over.target) / over.target < 0.1, `${d.kcal} vs ${over.target}`); }
+  const mid = dm(60); assert.strictEqual(mid.glu, 'normal'); assert.strictEqual(mid.servings, 1); assert.ok(mid.plan.days.every((d) => d.slots[0].partial && d.slots[0].supp));
+  const thin = dm(50); assert.strictEqual(thin.glu, 'under'); assert.deepStrictEqual(thin.plan.days[0].slots.filter((s) => s.kind === 'supp').map((s) => s.time), ['11:00', '22:00']);
+  const x = { ...a, mods: { diabetes: { on: true } } }; assert.strictEqual(M.weight({ goal: 'loss', life: 'mod', suppN: '1' }, x, Calc.compute(x), ctx).glu, null);
+});
 console.log(`modules tests passed: ${n}`);

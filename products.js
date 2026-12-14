@@ -30,7 +30,8 @@
       cautions: v('Not for people with galactosaemia. Not for children unless recommended by a healthcare professional. Not for parenteral use.', 'label')
     } },
     { id: 'glucerna', name: 'Glucerna', ar: 'جلوسيرنا', use: 'diabetes', f: {
-      pack: v('400 g powder, vanilla', 'iq'), packG: v(400, 'iq'), protein: v(10.16, 'iq'),
+      pack: v('400 g powder, vanilla', 'iq'), packG: v(400, 'iq'), protein: v(10.16, 'iq'), scoops: v(5, 'iq'), water: v(200, 'iq'),
+      daily: v('By BMI: < 18.5 = 2 servings/day as a supplement (mid-morning + evening supper); 18.5–22.9 = 1 serving/day as a partial meal replacement (morning); > 23 = 2 servings/day as meal/snack replacement (breakfast + afternoon snack). Abbott slide, adapted from Mechanick 2012 (Curr Diab Rep 12:180–194).', 'iq'),
       kcal: v(226, 'label'), serving: v('237 ml', 'label'), carbs: v(21, 'label'), sugar: v(5.7, 'label'), fat: v(8.3, 'label'), fibre: v(2.1, 'label'), fos: v(1.1, 'label'), sodium: v(211, 'label'),
       features: v('4× more myo-inositol; advanced carbohydrate blend (sucromalt, Fibersol-2, oat fibre, FOS, isomaltulose); MUFA and PUFA lipid blend; 35 key nutrients', 'iq'),
       vitmin: v('Enhanced vitamin D, calcium, zinc, iron, folic acid, vitamin E and vitamin B12', 'iq')
@@ -82,6 +83,12 @@
     if (w) out.push(`${Math.round(w * n)} ${ar ? 'مل ماي' : 'ml water'}`); else missing.push('water');
     return { text: out.join(' + '), missing };
   }
-  const api = { FIELDS, DEFAULTS, SRC, merged, val, derived, servingsFor, prep };
+  // Abbott Glucerna plan by BMI (slide adapted from the Diabetes-Specific Nutrition Algorithm, Mechanick 2012)
+  function glucernaMode(bmi) {
+    if (bmi === null || bmi === undefined) return null;
+    return bmi < 18.5 ? 'under' : bmi < 23 ? 'normal' : 'over';
+  }
+  const GLU_N = { under: 2, normal: 1, over: 2 };
+  const api = { FIELDS, DEFAULTS, SRC, merged, val, derived, servingsFor, prep, glucernaMode, GLU_N };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Products = api;
 })(typeof self !== 'undefined' ? self : this);

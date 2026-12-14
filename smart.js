@@ -64,6 +64,15 @@
     const small = f.includes('poor_intake') || f.includes('low_appetite') || d.impact.length > 0 || (c.ratio !== null && c.ratio < 0.75);
     const wantSupp = f.includes('supplement') || f.includes('poor_intake') || f.includes('weight_loss') || (c.kGap !== null && c.kGap > 0 && f.length > 0);
     const prod = wantSupp ? pickProduct(sm, d) : null, P = Pr();
+    const glu = prod && prod.id === 'glucerna' && P && P.glucernaMode ? P.glucernaMode(o.bmi) : null;
+    if (glu) {
+      const n = P.GLU_N[glu], kc = P.val(prod, 'kcal'), s = { n, kcal: kc ? n * kc : null, protein: P.val(prod, 'protein') ? n * P.val(prod, 'protein') : null };
+      const slots = glu === 'under' ? [[MEALS[0], 'meal'], [BETWEEN[0], 'supp', 1], [MEALS[1], 'meal'], [BETWEEN[1], 'snack'], [MEALS[2], 'meal'], [BETWEEN[2], 'supp', 1]]
+        : glu === 'normal' ? [[MEALS[0], 'partial', 1], [BETWEEN[0], 'snack'], [MEALS[1], 'meal'], [BETWEEN[1], 'snack'], [MEALS[2], 'meal']]
+        : [[MEALS[0], 'repMeal', 1], [MEALS[1], 'meal'], [BETWEEN[1], 'repSnack', 1], [MEALS[2], 'meal']];
+      const pp = P.val(prod, 'protein') || 0, pLeft = c.pGap !== null ? Math.max(0, Math.round(c.pGap - n * pp)) : null;
+      return { c, d, small, prod, s, given: n, slots, pLeft, combo: pLeft ? proteinCombo(pLeft) : [], over3: false, glu };
+    }
     const s = prod && P ? P.servingsFor(prod, c.kGap) : null;
     const slots = []; // [time, kind, servings]
     let left = s ? Math.min(s.n, 3) : 0;
@@ -81,8 +90,8 @@
   }
 
   const TX = {
-    en: { title: 'Smart note', find: 'Findings', tgt: 'Target', gap: 'Gap', intake: 'Intake', plan: 'Daily plan', meal: 'Main meal', smeal: 'Small meal', dmeal: 'Meal (½ plate vegetables, ¼ protein, ¼ bread/rice)', snack: 'Snack: dates, custard, milk pudding or nuts', dsnack: 'Snack: laban, yoghurt, a piece of fruit or a few nuts', serving: 'serving', servings: 'servings', addP: 'Add protein', tips: 'Tips', avoid: 'Avoid', foot: 'Proposed plan, needs specialist approval.', espen: 'ESPEN oncology', noGap: 'set the number of servings once intake is entered', over3: 'Gap needs more than 3 servings a day: discuss other nutrition support with the specialist.', prosure2: 'Abbott recommends 2 servings a day for ProSure.', prepMissing: 'preparation amount missing: add scoops / water in Products', routeQ: 'choose: oral fluids or N.G tube', ng: 'fluids by N.G tube', oralLiq: 'oral fluids only', nothing: 'nothing by mouth', nothingPlan: 'Nothing by mouth: no oral plan. Nutrition support (enteral / parenteral) as the physician decides; reassess daily.', liqPlan: 'Fluid plan', viaNg: 'by N.G tube', soupNote: '(not counted: no value in the sheet)', total: 'Total', over6: 'Gap needs more than 6 servings a day: discuss enteral formula / other support with the specialist.', wm: 'Weight management', approved: 'approved', proposed: 'proposed', wmNeed: 'Complete the lifestyle and the basic data to build the plan.', supp: 'Supplement', ckdSupp: 'none added automatically (kidney disease): specialist to choose', day1: 'Day 1 of the weekly plan', dayTotal: 'Day total', weekNote: 'Full 7-day table in the Weight management section and the report.' },
-    ar: { title: 'ملاحظة ذكية', find: 'الحالات', tgt: 'الهدف', gap: 'العجز', intake: 'المتناول', plan: 'الخطة اليومية', meal: 'وجبة رئيسية', smeal: 'وجبة صغيرة', dmeal: 'وجبة (½ الصحن خضار، ¼ بروتين، ¼ خبز/تمن)', snack: 'خفيفة: تمر، كسترد، محلبي أو مكسرات', dsnack: 'خفيفة: لبن، روب، حبة فاكهة أو شوية مكسرات', serving: 'حصة', servings: 'حصص', addP: 'إضافة بروتين', tips: 'نصائح', avoid: 'يُتجنّب', foot: 'خطة مقترحة، تحتاج موافقة الأخصائي.', espen: 'ESPEN للأورام', noGap: 'عدد الحصص يتحدد بعد إدخال المتناول', over3: 'العجز يحتاج أكثر من 3 حصص يومياً: يُناقش دعم غذائي آخر ويا الأخصائي.', prosure2: 'توصية Abbott لـ ProSure حصتين يومياً.', prepMissing: 'كمية التحضير ناقصة: أضف السكوبات / الماي بتبويب المنتجات', routeQ: 'اختار: سوائل فموي أو N.G tube', ng: 'سوائل عن طريق N.G tube', oralLiq: 'سوائل فموي فقط', nothing: 'لا شيء بالفم', nothingPlan: 'لا شيء بالفم: ماكو خطة فموية. الدعم الغذائي (أنبوبي / وريدي) حسب قرار الطبيب؛ إعادة تقييم يومياً.', liqPlan: 'خطة السوائل', viaNg: 'عن طريق N.G tube', soupNote: '(ما محسوبة: ما إلها قيمة بالشيت)', total: 'المجموع', over6: 'العجز يحتاج أكثر من 6 حصص يومياً: يُناقش محلول أنبوبي / دعم آخر ويا الأخصائي.', wm: 'إدارة الوزن', approved: 'موافق عليها', proposed: 'مقترحة', wmNeed: 'أكمل اللايف ستايل والبيانات الأساسية حتى تنبني الخطة.', supp: 'المكمل', ckdSupp: 'ما انضاف تلقائياً (مرض كلى): الأخصائي يختار', day1: 'اليوم الأول من الخطة الأسبوعية', dayTotal: 'مجموع اليوم', weekNote: 'جدول الـ 7 أيام كامل بقسم إدارة الوزن وبالتقرير.' }
+    en: { title: 'Smart note', find: 'Findings', tgt: 'Target', gap: 'Gap', intake: 'Intake', plan: 'Daily plan', meal: 'Main meal', smeal: 'Small meal', dmeal: 'Meal (½ plate vegetables, ¼ protein, ¼ bread/rice)', snack: 'Snack: dates, custard, milk pudding or nuts', dsnack: 'Snack: laban, yoghurt, a piece of fruit or a few nuts', serving: 'serving', servings: 'servings', addP: 'Add protein', tips: 'Tips', avoid: 'Avoid', foot: 'Proposed plan, needs specialist approval.', espen: 'ESPEN oncology', noGap: 'set the number of servings once intake is entered', over3: 'Gap needs more than 3 servings a day: discuss other nutrition support with the specialist.', prosure2: 'Abbott recommends 2 servings a day for ProSure.', prepMissing: 'preparation amount missing: add scoops / water in Products', routeQ: 'choose: oral fluids or N.G tube', ng: 'fluids by N.G tube', oralLiq: 'oral fluids only', nothing: 'nothing by mouth', nothingPlan: 'Nothing by mouth: no oral plan. Nutrition support (enteral / parenteral) as the physician decides; reassess daily.', liqPlan: 'Fluid plan', viaNg: 'by N.G tube', soupNote: '(not counted: no value in the sheet)', total: 'Total', over6: 'Gap needs more than 6 servings a day: discuss enteral formula / other support with the specialist.', wm: 'Weight management', approved: 'approved', proposed: 'proposed', wmNeed: 'Complete the lifestyle and the basic data to build the plan.', supp: 'Supplement', ckdSupp: 'none added automatically (kidney disease): specialist to choose', day1: 'Day 1 of the weekly plan', dayTotal: 'Day total', weekNote: 'Full 7-day table in the Weight management section and the report.', repMeal: 'Breakfast replacement', repSnack: 'Snack replacement', partial: 'Partial breakfast replacement', gluUnder: 'Glucerna plan for BMI < 18.5: supplement mid-morning and evening supper', gluNormal: 'Glucerna plan for BMI 18.5–22.9: partial breakfast replacement', gluOver: 'Glucerna plan for BMI ≥ 23: replaces breakfast and the afternoon snack' },
+    ar: { title: 'ملاحظة ذكية', find: 'الحالات', tgt: 'الهدف', gap: 'العجز', intake: 'المتناول', plan: 'الخطة اليومية', meal: 'وجبة رئيسية', smeal: 'وجبة صغيرة', dmeal: 'وجبة (½ الصحن خضار، ¼ بروتين، ¼ خبز/تمن)', snack: 'خفيفة: تمر، كسترد، محلبي أو مكسرات', dsnack: 'خفيفة: لبن، روب، حبة فاكهة أو شوية مكسرات', serving: 'حصة', servings: 'حصص', addP: 'إضافة بروتين', tips: 'نصائح', avoid: 'يُتجنّب', foot: 'خطة مقترحة، تحتاج موافقة الأخصائي.', espen: 'ESPEN للأورام', noGap: 'عدد الحصص يتحدد بعد إدخال المتناول', over3: 'العجز يحتاج أكثر من 3 حصص يومياً: يُناقش دعم غذائي آخر ويا الأخصائي.', prosure2: 'توصية Abbott لـ ProSure حصتين يومياً.', prepMissing: 'كمية التحضير ناقصة: أضف السكوبات / الماي بتبويب المنتجات', routeQ: 'اختار: سوائل فموي أو N.G tube', ng: 'سوائل عن طريق N.G tube', oralLiq: 'سوائل فموي فقط', nothing: 'لا شيء بالفم', nothingPlan: 'لا شيء بالفم: ماكو خطة فموية. الدعم الغذائي (أنبوبي / وريدي) حسب قرار الطبيب؛ إعادة تقييم يومياً.', liqPlan: 'خطة السوائل', viaNg: 'عن طريق N.G tube', soupNote: '(ما محسوبة: ما إلها قيمة بالشيت)', total: 'المجموع', over6: 'العجز يحتاج أكثر من 6 حصص يومياً: يُناقش محلول أنبوبي / دعم آخر ويا الأخصائي.', wm: 'إدارة الوزن', approved: 'موافق عليها', proposed: 'مقترحة', wmNeed: 'أكمل اللايف ستايل والبيانات الأساسية حتى تنبني الخطة.', supp: 'المكمل', ckdSupp: 'ما انضاف تلقائياً (مرض كلى): الأخصائي يختار', day1: 'اليوم الأول من الخطة الأسبوعية', dayTotal: 'مجموع اليوم', weekNote: 'جدول الـ 7 أيام كامل بقسم إدارة الوزن وبالتقرير.', repMeal: 'بدل الفطور', repSnack: 'بدل السناك', partial: 'بدل جزء من الفطور', gluUnder: 'خطة جلوسيرنا لـ BMI أقل من 18.5: مكمل بالضحى وبالعشاء المتأخر', gluNormal: 'خطة جلوسيرنا لـ BMI 18.5–22.9: بدل جزء من الفطور', gluOver: 'خطة جلوسيرنا لـ BMI 23 وأكثر: بدل الفطور وبدل سناك العصر' }
   };
   function tips(p, f, lang) {
     const ar = lang === 'ar', d = p.d, t = [];
@@ -124,11 +133,14 @@
       let line;
       if (kind === 'meal') line = d.dm ? T.dmeal : p.small ? T.smeal : T.meal;
       else if (kind === 'snack') line = d.dm ? T.dsnack : T.snack;
+      else if (kind === 'partial') line = `${T.partial}: ${suppLine(p.prod, n, lang)} + ${ar ? 'نص فطور (بيضة وخبز أسمر وخضار)' : 'half a breakfast (egg, brown bread, vegetables)'}`;
+      else if (kind === 'repMeal' || kind === 'repSnack') line = `${kind === 'repMeal' ? T.repMeal : T.repSnack}: ${suppLine(p.prod, n, lang)}`;
       else {
         line = suppLine(p.prod, n, lang);
       }
       s += `${time}  ${line}\n`;
     }
+    if (p.glu) s += `${T['glu' + p.glu[0].toUpperCase() + p.glu.slice(1)]}.\n`;
     if (p.prod && !p.s) s += `${pn(p.prod)}: ${T.noGap}\n`;
     if (p.over3) s += T.over3 + '\n';
     if (p.prod && p.prod.id === 'prosure' && (!p.s || p.s.n < 2)) s += T.prosure2 + '\n';
@@ -219,7 +231,8 @@
       s += `\n${T.day1}:\n`;
       for (const x of d0.slots) {
         if (!x.kind) continue;
-        if (x.kind === 'supp') s += `${x.time}  ${suppLine(r.prod, x.n, lang)}\n`;
+        if (x.kind === 'supp') s += `${x.time}  ${x.rep ? (x.rep === 'meal' ? T.repMeal : T.repSnack) + ': ' : ''}${suppLine(r.prod, x.n, lang)}\n`;
+        else if (x.partial) s += `${x.time}  ${T.partial}: ${suppLine(r.prod, x.supp.n, lang)} + ${MP.slotText(x, lang)}\n`;
         else s += `${x.time}  ${x.name ? (ar ? x.name.ar : x.name.en) + ': ' : ''}${MP.slotText(x, lang)} (${fmt(x.kcal)} kcal)\n`;
       }
       s += `${T.dayTotal} ${fmt(d0.kcal)} kcal · ${fmt(d0.protein)} ${ar ? 'غم' : 'g'}\n${T.weekNote}\n`;

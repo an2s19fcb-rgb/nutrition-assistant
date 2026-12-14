@@ -97,9 +97,9 @@
     if (!goal || !kcal) return null;
     const P = protein || 0, sv = Math.max(0, Math.min(3, opts.servings || 0)), pk = opts.prod && opts.prod.kcal ? opts.prod.kcal : 0, pp = opts.prod && opts.prod.protein ? opts.prod.protein : 0;
     // which between-meal slots get the supplement / a snack
-    const smallMeals = opts.appetite === 'low';
-    const between = goal === 'gain' || smallMeals ? ['s1', 's2', 's3'] : ['s1', 's2'];
-    const suppSlots = sv >= 3 ? ['s1', 's2', 's3'] : sv === 2 ? ['s1', 's2'] : sv > 0 ? ['s2'] : [];
+    const smallMeals = opts.appetite === 'low', glu = opts.glu || null; // glu: Abbott Glucerna plan (under / normal / over)
+    const between = goal === 'gain' || smallMeals || glu === 'under' ? ['s1', 's2', 's3'] : ['s1', 's2'];
+    const suppSlots = glu === 'under' ? ['s1', 's3'] : glu === 'over' ? ['b', 's2'] : glu === 'normal' ? ['b'] : sv >= 3 ? ['s1', 's2', 's3'] : sv === 2 ? ['s1', 's2'] : sv > 0 ? ['s2'] : [];
     const snackSlots = between.filter((s) => !suppSlots.includes(s));
     if (goal === 'loss' && opts.appetite !== 'low' && snackSlots.length > 1) snackSlots.splice(1); // one snack a day when losing weight
     const snackList = (cond.dm ? SN_DM : SN)[goal] || SN.maintain;
@@ -108,12 +108,23 @@
       const snacks = snackSlots.map((s, j) => [s, snackOf(snackList[(i + j * 3) % 7])]);
       const sk = snacks.reduce((s, [, x]) => s + x.kcal, 0), spr = snacks.reduce((s, [, x]) => s + x.protein, 0);
       const mealK = Math.max(600, kcal - sv * pk - sk), mealP = Math.max(0, P - sv * pp - spr);
-      const ml = { b: buildMeal(B[i], mealK * SHARE.b, mealP * SHARE.b, cond), l: buildMeal(L[i], mealK * SHARE.l, mealP * SHARE.l, cond), d: buildMeal(D[i], mealK * SHARE.d, mealP * SHARE.d, cond) };
+      // over: breakfast replaced by Glucerna; normal: breakfast partly replaced (Glucerna + a smaller breakfast)
+      const sh = glu === 'over' ? { b: 0, l: 0.55, d: 0.45 } : SHARE;
+      const ml = { l: buildMeal(L[i], mealK * sh.l, mealP * sh.l, cond), d: buildMeal(D[i], mealK * sh.d, mealP * sh.d, cond) };
+      if (glu !== 'over') ml.b = buildMeal(B[i], mealK * SHARE.b, mealP * SHARE.b, cond);
       const slots = SLOTS.map((s) => {
+        if (s.id === 'b' && glu === 'over') return { id: s.id, time: s.time, kind: 'supp', rep: 'meal', n: 1, kcal: pk, protein: pp };
+        if (s.id === 'b' && glu === 'normal') { const m = ml.b; return { id: s.id, time: s.time, kind: 'meal', partial: true, ...m, supp: { n: 1, kcal: pk, protein: pp }, kcal: r(m.kcal + pk), protein: r(m.protein + pp, 1) }; }
         if (s.meal) return { id: s.id, time: s.time, kind: 'meal', ...ml[s.id] };
+        if (glu === 'over' && s.id === 's2') return { id: s.id, time: s.time, kind: 'supp', rep: 'snack', n: 1, kcal: pk, protein: pp };
         if (suppSlots.includes(s.id)) return { id: s.id, time: s.time, kind: 'supp', n: 1, kcal: pk, protein: pp };
         const sn = snacks.find(([x]) => x === s.id); return sn ? { id: s.id, time: s.time, kind: 'snack', ...sn[1] } : { id: s.id, time: s.time, kind: '' };
       });
+      // energy still short (starch caps, replaced breakfast): fill empty between-meal slots with a snack
+      for (const x of slots) {
+        const tot = slots.reduce((q, y) => q + (y.kcal || 0), 0); if (tot >= kcal * 0.93) break;
+        if (x.kind === '' && x.id !== 'b') { const sn = snackOf(((cond.dm ? SN_DM : SN).gain)[i]); Object.assign(x, { kind: 'snack', ...sn }); }
+      }
       const dk = r(slots.reduce((s, x) => s + (x.kcal || 0), 0)), dp = r(slots.reduce((s, x) => s + (x.protein || 0), 0), 1);
       days.push({ slots, kcal: dk, protein: dp });
     }

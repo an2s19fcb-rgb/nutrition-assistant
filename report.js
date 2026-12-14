@@ -173,8 +173,8 @@
     const prep = r.prod && P && P.prep ? P.prep(r.prod, 1, lang) : null;
     const cell = (x) => {
       if (!x.kind) return '<td class="e">—</td>';
-      if (x.kind === 'supp') return `<td class="sp"><b>${esc(pn)}</b> 1 ${ar ? 'حصة' : 'serving'}${prep && prep.text ? `<br>${esc(prep.text)}` : prep && prep.missing.length ? `<br><i>${esc(T.prepMissing)}</i>` : ''}<small>${x.kcal ? fmt(x.kcal) + ' kcal' : ''}</small></td>`;
-      return `<td>${x.name ? `<b>${esc(ar ? x.name.ar : x.name.en)}</b><br>` : ''}${esc(MP.slotText(x, lang))}<small>${fmt(x.kcal)} kcal · ${fmt(x.protein, 1)} g</small></td>`;
+      if (x.kind === 'supp') return `<td class="sp">${x.rep ? `<i>${esc(x.rep === 'meal' ? T.mpRepMeal : T.mpRepSnack)}</i><br>` : ''}<b>${esc(pn)}</b> 1 ${ar ? 'حصة' : 'serving'}${prep && prep.text ? `<br>${esc(prep.text)}` : prep && prep.missing.length ? `<br><i>${esc(T.prepMissing)}</i>` : ''}<small>${x.kcal ? fmt(x.kcal) + ' kcal' : ''}</small></td>`;
+      return `<td${x.partial ? ' class="sp"' : ''}>${x.partial ? `<i>${esc(T.mpPartial)}</i><br><b>${esc(pn)}</b> 1 ${ar ? 'حصة' : 'serving'}${prep && prep.text ? ` (${esc(prep.text)})` : ''} +<br>` : ''}${x.name ? `<b>${esc(ar ? x.name.ar : x.name.en)}</b><br>` : ''}${esc(MP.slotText(x, lang))}<small>${fmt(x.kcal)} kcal · ${fmt(x.protein, 1)} g</small></td>`;
     };
     return `<div class="scroll"><table class="ptab"><thead><tr><th>${esc(T.mpDay)}</th>${used.map((s) => `<th>${esc(SN[s.id])}<br><small>${s.time}</small></th>`).join('')}<th>${esc(T.total)}</th></tr></thead>
       <tbody>${pl.days.map((d, i) => `<tr><th>${esc(T.mpDayN)} ${i + 1}</th>${used.map((s) => cell(d.slots.find((x) => x.id === s.id))).join('')}<td class="n"><b>${fmt(d.kcal)}</b> kcal<br>${fmt(d.protein, 1)} g</td></tr>`).join('')}</tbody>

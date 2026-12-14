@@ -186,11 +186,16 @@
       const list = ctx.products || [], pid = m.prod && m.prod !== 'auto' ? m.prod : autoProduct(c);
       res.prodAuto = autoProduct(c);
       res.prod = list.find((p) => p.id === pid) || null;
-      res.servings = m.suppN !== undefined && m.suppN !== '' && num(m.suppN) !== null ? num(m.suppN) : servingsAuto(goal, c, m.app);
+      const manualN = m.suppN !== undefined && m.suppN !== '' && num(m.suppN) !== null;
+      const Pd = root.Products || (typeof require !== 'undefined' ? require('./products.js') : null);
+      res.glu = res.prod && res.prod.id === 'glucerna' && !manualN && !c.ckd && Pd ? Pd.glucernaMode(o.bmi) : null;
+      res.servings = manualN ? num(m.suppN) : res.glu ? Pd.GLU_N[res.glu] : servingsAuto(goal, c, m.app);
+      if (res.glu) add('info', { under: 'Glucerna (BMI < 18.5): 2 servings a day as a supplement, mid-morning and evening supper (Abbott).', normal: 'Glucerna (BMI 18.5–22.9): 1 serving a day as a partial breakfast replacement (Abbott).', over: 'Glucerna (BMI ≥ 23): 2 servings a day replacing breakfast and the afternoon snack (Abbott).' }[res.glu],
+        { under: 'جلوسيرنا (BMI أقل من 18.5): حصتين باليوم كمكمل، الضحى والعشاء المتأخر (Abbott).', normal: 'جلوسيرنا (BMI 18.5–22.9): حصة وحدة باليوم بدل جزء من الفطور (Abbott).', over: 'جلوسيرنا (BMI 23 وأكثر): حصتين باليوم بدل الفطور وبدل سناك العصر (Abbott).' }[res.glu]);
       const val = (k) => (res.prod && res.prod.f && res.prod.f[k] && res.prod.f[k].v !== '' ? num(res.prod.f[k].v) : null);
       if (res.prod && res.servings && val('kcal') === null) add('warn', `${res.prod.name}: energy value missing in the product library, so it is not counted.`, `${res.prod.ar}: قيمة الطاقة ناقصة بمكتبة المنتجات، فما انحسبت.`);
       const MP = root.MealPlan || (typeof require !== 'undefined' ? require('./mealplan.js') : null);
-      if (res.target !== null && MP) res.plan = MP.week({ goal, kcal: res.target, protein: res.protein, cond: c, appetite: m.app, prod: res.prod && res.servings ? { id: res.prod.id, kcal: val('kcal'), protein: val('protein') } : null, servings: res.prod ? res.servings : 0 });
+      if (res.target !== null && MP) res.plan = MP.week({ goal, kcal: res.target, protein: res.protein, cond: c, appetite: m.app, prod: res.prod && res.servings ? { id: res.prod.id, kcal: val('kcal'), protein: val('protein') } : null, servings: res.prod ? res.servings : 0, glu: res.glu });
     }
     if (res.target !== null && !m.approved) add('info', 'Calorie and protein targets and the meal plan are proposed until a clinician approves them.', 'أهداف السعرات والبروتين والخطة الغذائية مقترحة لحين موافقة الطبيب.');
     // progress log
