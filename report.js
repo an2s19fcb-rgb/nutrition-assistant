@@ -29,25 +29,23 @@
         const show = f.opts && f.t !== 'sel' ? (Array.isArray(v) ? v : [v]).map((x) => { const op = f.opts.find((q) => q.id === x); return op ? L(op) : x; }).join(', ') : v + (f.unit ? ' ' + L(f.unit) : '');
         rows.push([L(f), show]);
       }
-      let flags = [];
+      let flags = [], plan = '';
       if (id === 'diabetes') flags = Mods.diabetes(m, a);
       if (id === 'oncology') { const r = Mods.oncology(m, a, o); if (r.lossPct !== null) rows.push([T.lossPctL, r.lossPct + '%']); flags = r.flags; }
       if (id === 'weight') {
         const onc = a.mods.oncology && a.mods.oncology.on ? Mods.oncology(a.mods.oncology, a, o) : null;
-        const r = Mods.weight(m, a, o, { findings: (a.smart && a.smart.f) || [], oncologyRisk: !!onc });
-        if (r.targetBmi !== null) rows.push([T.wmBmiTarget, r.targetBmi]);
-        if (r.chUsual !== null) rows.push([T.wmChUsual, r.chUsual + '%']);
-        if (r.chPrev !== null) rows.push([T.wmChPrev, r.chPrev + '%']);
-        if (r.eer !== null) rows.push([T.wmEer, r.eer + ' kcal']);
-        if (r.adj !== null) rows.push([T.wmAdjL, r.adj + ' kcal']);
+        const r = Mods.weight(m, a, o, { findings: (a.smart && a.smart.f) || [], oncologyRisk: !!onc, products: root.Smart && root.Products ? prodsNow() : [] });
+        if (r.curW !== null) rows.unshift([T.wmCurW, `${r.curW} kg${r.bmi !== null ? ' · BMI ' + r.bmi : ''}`]);
+        if (r.eer !== null) rows.push([T.wmEer, `${r.bmr} × ${r.pal} = ${r.eer} kcal`]);
+        if (r.adj !== null && r.adj !== 0) rows.push([T.wmAdjL, r.adj + ' kcal']);
         if (r.target !== null) rows.push([T.wmTarget, `${r.target} kcal · ${m.approved ? T.approvedS : T.proposed}`]);
-        if (r.protein !== null) rows.push([T.wmProtein, r.protein + ' g']);
-        if (r.expected !== null) rows.push([T.wmExpected, r.expected + ' kg (~)']);
+        if (r.protein !== null) rows.push([T.wmProtein, `${r.protein} g (${r.pf} g/kg × ${r.refW} kg)`]);
+        if (r.prod && r.servings) rows.push([T.smProd, `${lang === 'ar' ? r.prod.ar : r.prod.name} × ${r.servings} ${T.wmPerDay}`]);
         if (r.log.length) rows.push([T.wmLog, r.log.map((x) => `${x.date}: ${x.w} kg`).join(' · ')]);
-        if (r.progress !== undefined) rows.push([T.wmProgress, r.progress + '%']);
         flags = r.flags;
+        if (r.plan && !a.npo) plan = planTable(r, lang, T);
       }
-      out.push({ id, title: L(S), rows, flags: flags.map((f) => L(f)) });
+      out.push({ id, title: L(S), rows, flags: flags.map((f) => L(f)), plan });
     }
     return out;
   }
@@ -84,7 +82,7 @@
         ${o.enK || o.enP ? row(T.en, `${fmt(o.enK)} kcal · ${fmt(o.enP, 1)} g`) : ''}${o.pnK || o.pnP ? row(T.pn, `${fmt(o.pnK)} kcal · ${fmt(o.pnP, 1)} g`) : ''}
         ${row(T.totalIntake, o.intake === null ? '—' : `<b>${fmt(o.intake)} kcal</b>${o.intakeP !== null ? ` · ${fmt(o.intakeP, 1)} g` : ''}`)}
         ${row(T.balance, `<b>${bal}</b>`)}${o.proteinBalance !== null ? row(T.protein + ' · ' + T.balance, `${fmt(Math.abs(o.proteinBalance), 1)} g · ${esc(o.proteinBalance > 0 ? T.proteinGap : o.proteinBalance < 0 ? T.surplus : T.met)}`) : ''}</table>
-      ${modData(a, T, lang).map((md) => `<h2>${esc(md.title)}</h2><table class="kv">${md.rows.map(([k, v]) => row(k, esc(v))).join('')}</table>${md.flags.map((f) => `<p class="flag">${esc(f)}</p>`).join('')}`).join('')}
+      ${modData(a, T, lang).map((md) => `<h2>${esc(md.title)}</h2><table class="kv">${md.rows.map(([k, v]) => row(k, esc(v))).join('')}</table>${md.flags.map((f) => `<p class="flag">${esc(f)}</p>`).join('')}${md.plan ? `<h3>${esc(T.wmWeek)}</h3>${md.plan}` : ''}`).join('')}
       ${smart ? `<h2>${esc(T.smartNotes)}</h2><div class="rnote">${esc(smart)}</div>` : ''}
       ${o.missing.length ? `<p class="flag">${esc(T.missing)}: ${o.missing.map((m) => esc(T.miss[m])).join(', ')}</p>` : ''}
       <h2>${esc(T.reviewTitle)}</h2>
@@ -103,6 +101,7 @@
   .rpt .req{direction:ltr;unicode-bidi:isolate}.rpt b{color:#1b2a33}.rpt .small{font-size:11px;color:#5d6f7a;margin:4px 0}
   .rpt .rnote{white-space:pre-wrap;background:#f7f9fa;border:1px solid #dfe5ea;border-radius:8px;padding:10px 12px}
   .rpt .flag{background:#fff3e2;color:#a35a00;border-radius:6px;padding:6px 10px;margin:6px 0}
+  .rpt .ptab{font-size:10.5px;margin-top:4px}.rpt .ptab th,.rpt .ptab td{border:1px solid #dfe5ea;padding:4px;vertical-align:top;text-align:start}.rpt .ptab thead th{background:#e3eff6;color:#2f6f8f}.rpt .ptab small{display:block;color:#5d6f7a}.rpt .ptab .sp{background:#eef6f0}.rpt .ptab .scroll{overflow:visible}.rpt h3{font-size:13px;margin:10px 0 4px;color:#2f6f8f}
   .rpt .sig{display:inline-block;width:220px;border-bottom:1px solid #1b2a33;height:24px}
   .rpt footer{margin-top:18px;padding-top:8px;border-top:1px solid #dfe5ea;font-size:11px;color:#5d6f7a}`;
 
@@ -164,6 +163,23 @@
     return s;
   }
 
-  const api = { html, CSS, rows, foodRows, dayTable, stats };
+  // Weekly meal plan table: days are rows, times of day are columns
+  function prodsNow() { try { return root.Products.merged(JSON.parse(localStorage.getItem('na.products') || 'null')); } catch (e) { return root.Products.merged(null); } }
+  function planTable(r, lang, T) {
+    const MP = root.MealPlan, ar = lang === 'ar', pl = r.plan; if (!pl || !MP) return '';
+    const used = MP.SLOTS.filter((s) => pl.days.some((d) => d.slots.find((x) => x.id === s.id).kind));
+    const SN = { b: T.mpB, s1: T.mpS, l: T.mpL, s2: T.mpS, d: T.mpD, s3: T.mpS };
+    const P = root.Products, pn = r.prod ? (ar ? r.prod.ar : r.prod.name) : '';
+    const prep = r.prod && P && P.prep ? P.prep(r.prod, 1, lang) : null;
+    const cell = (x) => {
+      if (!x.kind) return '<td class="e">—</td>';
+      if (x.kind === 'supp') return `<td class="sp">${x.rep ? `<i>${esc(x.rep === 'meal' ? T.mpRepMeal : T.mpRepSnack)}</i><br>` : ''}<b>${esc(pn)}</b> 1 ${ar ? 'حصة' : 'serving'}${prep && prep.text ? `<br>${esc(prep.text)}` : prep && prep.missing.length ? `<br><i>${esc(T.prepMissing)}</i>` : ''}<small>${x.kcal ? fmt(x.kcal) + ' kcal' : ''}</small></td>`;
+      return `<td${x.partial ? ' class="sp"' : ''}>${x.partial ? `<i>${esc(T.mpPartial)}</i><br><b>${esc(pn)}</b> 1 ${ar ? 'حصة' : 'serving'}${prep && prep.text ? ` (${esc(prep.text)})` : ''} +<br>` : ''}${x.name ? `<b>${esc(ar ? x.name.ar : x.name.en)}</b><br>` : ''}${esc(MP.slotText(x, lang))}<small>${fmt(x.kcal)} kcal · ${fmt(x.protein, 1)} g</small></td>`;
+    };
+    return `<div class="scroll"><table class="ptab"><thead><tr><th>${esc(T.mpDay)}</th>${used.map((s) => `<th>${esc(SN[s.id])}<br><small>${s.time}</small></th>`).join('')}<th>${esc(T.total)}</th></tr></thead>
+      <tbody>${pl.days.map((d, i) => `<tr><th>${esc(T.mpDayN)} ${i + 1}</th>${used.map((s) => cell(d.slots.find((x) => x.id === s.id))).join('')}<td class="n"><b>${fmt(d.kcal)}</b> kcal<br>${fmt(d.protein, 1)} g</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th>${esc(T.mpAvg)}</th><td colspan="${used.length}"><small>${esc(T.wmTarget)}: ${fmt(r.target)} kcal · ${fmt(r.protein, 1)} g</small></td><td class="n"><b>${fmt(pl.avgKcal)}</b> kcal<br>${fmt(pl.avgProtein, 1)} g</td></tr></tfoot></table></div>`;
+  }
+  const api = { html, CSS, rows, foodRows, dayTable, stats, planTable };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Report = api;
 })(typeof self !== 'undefined' ? self : this);

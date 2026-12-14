@@ -32,39 +32,70 @@ t('oncology: ESPEN replaces the sheet requirement for oncology patients only', (
   assert.ok(has(M.oncology({ impact: ['appetite'] }, a, o).flags, /Nutrition impact/));
   assert.ok(has(M.oncology({ impact: ['swallow'] }, a, o).flags, /Swallowing/));
 });
-t('weight: Mifflin, loss plan, expected change', () => {
-  const r = M.weight({ goal: 'loss', method: 'mifflin', pal: 'light', targetW: 80, weeks: 20, pf: 1.0 }, a, o);
-  assert.strictEqual(r.eer, Math.round((900 + 1062.5 - 250 + 5) * 1.375)); // 2362
-  assert.strictEqual(r.rate, -0.5); assert.strictEqual(r.adj, -550); assert.strictEqual(r.target, r.eer - 550);
-  assert.strictEqual(r.expected, -10); assert.strictEqual(r.protein, 90); assert.strictEqual(r.targetBmi, 27.7); assert.strictEqual(r.blocked, false);
+global.MealPlan = require(path.join(process.argv[2], 'mealplan.js'));
+const Pd = require(path.join(process.argv[2], 'products.js')), PL = Pd.merged(null);
+const ctx = { products: PL };
+t('weight: fields are the ones Ayub listed', () => {
+  assert.deepStrictEqual(M.SCHEMA.weight.fields.map((f) => f.k), ['curW', 'goal', 'reason', 'trend', 'life', 'app', 'chronic', 'drugs']);
+  assert.deepStrictEqual(M.SCHEMA.weight.fields.find((f) => f.k === 'trend').opts.map((x) => x.ar), ['في زيادة', 'في نزول']);
+  assert.deepStrictEqual(M.SCHEMA.weight.fields.find((f) => f.k === 'life').opts.map((x) => x.ar), ['خامل', 'متوسط', 'عادي', 'كثير']);
+  assert.deepStrictEqual(M.SCHEMA.weight.fields.find((f) => f.k === 'app').opts.map((x) => x.ar), ['قليلة محدودة', 'عادية روتين', 'زيادة من كل شيء', 'زيادة في السناكز فقط']);
 });
-t('weight: women Mifflin, kcal/kg, sheet methods', () => {
-  const f = { ...a, gender: 'f' }; assert.strictEqual(M.weight({ goal: 'maintain', method: 'mifflin', pal: 'sed' }, f, Calc.compute(f)).eer, Math.round((900 + 1062.5 - 250 - 161) * 1.2));
-  assert.strictEqual(M.weight({ goal: 'maintain', method: 'kcalkg', kcalkg: 25 }, a, o).target, 2250);
-  assert.strictEqual(M.weight({ goal: 'maintain', method: 'sheet' }, a, o).target, 2925);
-  assert.strictEqual(M.weight({ goal: 'maintain', method: 'sheet', adjKcal: 2400 }, a, o).target, 2400);
+t('weight: current weight is automatic, Mifflin x lifestyle, -500 / +500 / 0', () => {
+  // a: 50 y man, 170 cm, 90 kg: BMR 900 + 1062.5 - 250 + 5 = 1717.5
+  const l = M.weight({ goal: 'loss', life: 'mod' }, a, o, ctx);
+  assert.strictEqual(l.curW, 90); assert.strictEqual(l.bmr, 1717.5); assert.strictEqual(l.eer, 2362); assert.strictEqual(l.target, 1862);
+  assert.strictEqual(l.refW, 72.2); assert.strictEqual(l.pf, 1.2); assert.strictEqual(l.protein, 86.6); // BMI 31.1 -> reference weight at BMI 25
+  assert.strictEqual(M.weight({ goal: 'gain', life: 'sed' }, a, o, ctx).target, Math.round(1717.5 * 1.2) + 500);
+  assert.strictEqual(M.weight({ goal: 'maintain', life: 'high' }, a, o, ctx).target, Math.round(1717.5 * 1.725));
+  assert.strictEqual(M.weight({ goal: 'maintain', life: 'normal', adjKcal: 2000 }, a, o, ctx).target, 2000);
+  assert.strictEqual(M.weight({ goal: 'loss' }, a, o, ctx).target, null); // lifestyle missing
 });
-t('weight: loss blocked for malnutrition / unintentional loss / cancer / pregnancy / child', () => {
-  const thin = { ...a, weight: 50 }; const ot = Calc.compute(thin);
-  assert.strictEqual(M.weight({ goal: 'loss', method: 'sheet', targetW: 45, weeks: 8 }, thin, ot).blocked, true);
-  assert.strictEqual(M.weight({ goal: 'loss', method: 'sheet', targetW: 80, weeks: 20, usualW: 100 }, a, o).blocked, true);
-  assert.strictEqual(M.weight({ goal: 'loss', method: 'sheet', targetW: 80, weeks: 20 }, a, o, { findings: ['poor_intake'] }).blocked, true);
-  assert.strictEqual(M.weight({ goal: 'loss', method: 'sheet', targetW: 80, weeks: 20 }, a, o, { oncologyRisk: true }).blocked, true);
-  assert.strictEqual(M.weight({ goal: 'loss', method: 'sheet', targetW: 80, weeks: 20, pregnant: 'yes' }, a, o).blocked, true);
-  const kid = { ...a, age: 16 }; assert.strictEqual(M.weight({ goal: 'loss', method: 'sheet', targetW: 80, weeks: 20 }, kid, Calc.compute(kid)).blocked, true);
-  const b = M.weight({ goal: 'loss', method: 'sheet', targetW: 80, weeks: 20, usualW: 100 }, a, o); assert.strictEqual(b.target, null);
-  const ov = M.weight({ goal: 'loss', method: 'sheet', targetW: 80, weeks: 20, usualW: 100, override: true, overrideWhy: 'Obesity before illness' }, a, o);
-  assert.strictEqual(ov.blocked, false); assert.ok(ov.target > 0); assert.ok(has(ov.flags, /override/));
-  assert.strictEqual(M.weight({ goal: 'gain', method: 'sheet', targetW: 60, weeks: 12 }, thin, ot).blocked, false);
+t('weight: suggested plan from BMI', () => {
+  assert.strictEqual(M.weight({}, a, o).suggest, 'loss');
+  const thin = { ...a, weight: 50 }; assert.strictEqual(M.weight({}, thin, Calc.compute(thin)).suggest, 'gain');
+  const n = { ...a, weight: 65 }; assert.strictEqual(M.weight({}, n, Calc.compute(n)).suggest, 'maintain');
 });
-t('weight: safety warnings', () => {
-  assert.ok(has(M.weight({ goal: 'loss', method: 'sheet', targetW: 80, weeks: 4 }, a, o).flags, /faster than/));
-  assert.ok(has(M.weight({ edema: 'moderate' }, a, o).flags, /Oedema/)); assert.ok(has(M.weight({ ascites: 'yes' }, a, o).flags, /Ascites/));
-  assert.ok(has(M.weight({ goal: 'loss', method: 'sheet', targetW: 95, weeks: 8 }, a, o).flags, /does not match/));
-  assert.ok(has(M.weight({ goal: 'loss', method: 'kcalkg', kcalkg: 20, targetW: 80, weeks: 12, adjKcal: 1100 }, a, o).flags, /below 1500/));
+t('weight: loss floor and safety blocks', () => {
+  const f = { ...a, gender: 'f', weight: 60, height: 150, age: 70 }; const r = M.weight({ goal: 'loss', life: 'sed' }, f, Calc.compute(f), ctx);
+  assert.strictEqual(r.target, 1200); assert.ok(has(r.flags, /Deficit limited/));
+  const thin = { ...a, weight: 50 }; assert.strictEqual(M.weight({ goal: 'loss', life: 'sed' }, thin, Calc.compute(thin), ctx).blocked, true);
+  assert.strictEqual(M.weight({ goal: 'loss', life: 'sed' }, a, o, { ...ctx, findings: ['poor_intake'] }).blocked, true);
+  const ov = M.weight({ goal: 'loss', life: 'sed', override: true, overrideWhy: 'x' }, thin, Calc.compute(thin), ctx); assert.strictEqual(ov.blocked, false); assert.ok(ov.plan);
+  assert.ok(has(M.weight({ goal: 'loss', life: 'sed', trend: 'down' }, a, o, ctx).flags, /already decreasing/));
+});
+t('weight: diseases and medications from free text', () => {
+  const r = M.weight({ goal: 'loss', life: 'sed', chronic: 'سكر وضغط ونقرس', drugs: 'انسولين وكورتيزون' }, a, o, ctx);
+  assert.ok(r.cond.dm && r.cond.htn && r.cond.gout && r.cond.insulin && r.cond.steroid); assert.strictEqual(r.prod.id, 'glucerna');
+  const items = r.plan.days.flatMap((d) => d.slots.flatMap((s) => (s.items || []).map((x) => x.id)));
+  assert.ok(!items.includes('bread_wheat') && !items.includes('olives') && !items.includes('lamb') && !items.includes('kabab') && !items.includes('dates'));
+  assert.ok(has(r.flags, /Steroids/)); assert.ok(has(r.flags, /Insulin/));
+  const k = M.weight({ goal: 'gain', life: 'sed', chronic: 'فشل كلوي' }, a, o, ctx); assert.strictEqual(k.pf, 0.8); assert.strictEqual(k.servings, 0); assert.ok(has(k.flags, /KDIGO/));
+  const onc = { ...a, mods: { oncology: { on: true } } }; assert.strictEqual(M.weight({ goal: 'maintain', life: 'sed' }, onc, Calc.compute(onc), ctx).prod.id, 'prosure');
+});
+t('weight: 7-day plan, sheet foods only, close to the target, supplement counted', () => {
+  for (const goal of ['loss', 'gain', 'maintain']) {
+    const r = M.weight({ goal, life: 'mod' }, { ...a, weight: 70 }, Calc.compute({ ...a, weight: 70 }), ctx);
+    assert.strictEqual(r.plan.days.length, 7);
+    for (const d of r.plan.days) {
+      assert.ok(Math.abs(d.kcal - r.target) / r.target < 0.08, `${goal} day ${d.kcal} vs ${r.target}`);
+      for (const s of d.slots) for (const x of s.items || []) assert.ok(Calc.FOODS.find((f) => f.id === x.id));
+      const sp = d.slots.filter((s) => s.kind === 'supp'); assert.strictEqual(sp.length, r.servings); sp.forEach((s) => assert.strictEqual(s.kcal, 230));
+    }
+  }
+  assert.strictEqual(M.weight({ goal: 'gain', life: 'mod', app: 'low' }, a, o, ctx).servings, 3);
+  assert.strictEqual(M.weight({ goal: 'gain', life: 'mod', suppN: '1' }, a, o, ctx).servings, 1);
 });
 t('weight: progress tracker', () => {
-  const r = M.weight({ targetW: 80, log: [{ date: '2026-12-20', w: 88 }, { date: '2026-12-01', w: 90 }, { date: '2027-01-10', w: 85 }] }, a, o);
-  assert.deepStrictEqual(r.log.map((x) => x.w), [90, 88, 85]); assert.strictEqual(r.change, -5); assert.strictEqual(r.progress, 50); assert.strictEqual(r.firstBmi, 31.1); assert.strictEqual(r.lastBmi, 29.4);
+  const r = M.weight({ log: [{ date: '2026-12-20', w: 88 }, { date: '2026-12-01', w: 90 }, { date: '2027-01-10', w: 85 }] }, a, o);
+  assert.deepStrictEqual(r.log.map((x) => x.w), [90, 88, 85]); assert.strictEqual(r.change, -5); assert.strictEqual(r.firstBmi, 31.1); assert.strictEqual(r.lastBmi, 29.4);
+});
+t('weight: Glucerna follows the Abbott BMI plan', () => {
+  const dm = (w) => { const x = { ...a, weight: w, mods: { diabetes: { on: true } } }; return M.weight({ goal: w < 55 ? 'gain' : w < 70 ? 'maintain' : 'loss', life: 'mod' }, x, Calc.compute(x), ctx); };
+  const over = dm(90); assert.strictEqual(over.glu, 'over'); assert.strictEqual(over.servings, 2);
+  for (const d of over.plan.days) { const b = d.slots[0], s2 = d.slots[3]; assert.strictEqual(b.kind, 'supp'); assert.strictEqual(b.rep, 'meal'); assert.strictEqual(s2.rep, 'snack'); assert.ok(Math.abs(d.kcal - over.target) / over.target < 0.1, `${d.kcal} vs ${over.target}`); }
+  const mid = dm(60); assert.strictEqual(mid.glu, 'normal'); assert.strictEqual(mid.servings, 1); assert.ok(mid.plan.days.every((d) => d.slots[0].partial && d.slots[0].supp));
+  const thin = dm(50); assert.strictEqual(thin.glu, 'under'); assert.deepStrictEqual(thin.plan.days[0].slots.filter((s) => s.kind === 'supp').map((s) => s.time), ['11:00', '22:00']);
+  const x = { ...a, mods: { diabetes: { on: true } } }; assert.strictEqual(M.weight({ goal: 'loss', life: 'mod', suppN: '1' }, x, Calc.compute(x), ctx).glu, null);
 });
 console.log(`modules tests passed: ${n}`);

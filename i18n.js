@@ -2,6 +2,13 @@
   'use strict';
   const S = {
     en: {
+      npoRoute: 'Fluids are given:', npoOral: 'By mouth (fluids only)', npoNg: 'N.G tube', npoNone: 'Nothing by mouth',
+      wmAutoW: 'From the basic assessment', wmAdjust: 'Adjust targets (optional)', wmPf: 'Protein factor', wmSuppN: 'Supplement servings / day', wmWeek: 'Weekly meal plan',
+      wmPerDay: 'servings / day', wmNpo: 'Patient is NPO (fluids only): the weekly meal plan is paused; the smart note shows the fluid plan.', wmBlockedPlan: 'No plan while weight loss is not proposed.',
+      wmNoPlan: 'Choose the plan and the lifestyle (with age, gender, height and weight in the basic assessment) to build the weekly plan.',
+      wmPlanNote: 'Foods and their kcal / protein are from the Abbott sheet food table; supplement values from the Products library. Proposed plan, needs specialist approval.',
+      smWeightMode: 'The note follows the Weight management plan (change the supplement there).', wmCurW: 'Current weight',
+      mpRepMeal: 'Breakfast replacement', mpRepSnack: 'Snack replacement', mpPartial: 'Partial breakfast replacement', mpB: 'Breakfast', mpS: 'Snack', mpL: 'Lunch', mpD: 'Dinner', mpDay: 'Day', mpDayN: 'Day', mpAvg: 'Daily average', total: 'Total', prepMissing: 'preparation amount missing in Products',
       productsTab: 'Products', compare: 'Comparison (per serving)', edit: 'Edit', save: 'Save', resetP: 'Reset to provided data', per100kcal: 'Protein per 100 kcal (g)', servPack: 'Servings per pack', costServ: 'Cost per serving (IQD)', notProvided: 'Not provided', legend: 'Sources', prodNote: 'Values come only from the material you provided. Empty fields stay empty until you fill them.', bestFor: 'Designed for', useG: 'General nutrition', useD: 'Diabetes', useO: 'Cancer-related weight loss',
       modules: 'Optional modules', modulesNote: 'Each module is optional and uses this patient’s data without asking again.', results: 'Results', status: 'Status', proposed: 'Proposed', approvedS: 'Approved',
       wmApprove: 'Clinician approves the calorie and protein targets', wmOverride: 'Clinician override for weight loss', wmOverrideWhy: 'Reason for override', wmAdj: 'Adjust energy target (optional)',
@@ -36,7 +43,7 @@
       inj: { none: 'None', inf_mild: 'Mild', inf_moderate: 'Moderate', inf_severe: 'Severe', tr_skeletal: 'Skeletal', tr_blunt: 'Blunt', tr_head: 'Head injury', su_minor: 'Minor', su_major: 'Major', bu_40: '40%', bu_100: '100%' },
       stress: 'Stress / catabolism level', pfactor: 'Protein factor (g/kg)',
       lvl: { normal: 'Normal', mild: 'Mild', moderate: 'Moderate', severe: 'Severe' },
-      intake: 'Approximate caloric intake', intakeP: 'Protein intake (optional)', npo: 'NPO (no oral intake, including fluids)',
+      intake: 'Approximate caloric intake', intakeP: 'Protein intake (optional)', npo: 'NPO (fluids only: by mouth or N.G tube)',
       balance: 'Total deficit / surplus', deficit: 'Deficit', surplus: 'Surplus', met: 'Requirement met',
       formulaBal: 'Required − Intake', kcalDay: 'kcal/day', gDay: 'g/day', proteinGap: 'Protein gap',
       notes: 'Clinical notes', reviewed: 'Reviewed and approved by specialist',
@@ -64,6 +71,13 @@
       protein: 'Protein', today: 'Today', results: 'Results', reqd: 'Required', of: 'of'
     },
     ar: {
+      npoRoute: 'السوائل تنعطى:', npoOral: 'فموي (سوائل فقط)', npoNg: 'N.G tube', npoNone: 'لا شيء بالفم',
+      wmAutoW: 'من التقييم الأساسي', wmAdjust: 'تعديل الأهداف (اختياري)', wmPf: 'معامل البروتين', wmSuppN: 'حصص المكمل باليوم', wmWeek: 'الخطة الغذائية الأسبوعية',
+      wmPerDay: 'حصص / يوم', wmNpo: 'المريض NPO (سوائل فقط): الخطة الأسبوعية متوقفة؛ السمارت نوت تعرض خطة السوائل.', wmBlockedPlan: 'ماكو خطة طالما إنقاص الوزن غير مقترح.',
+      wmNoPlan: 'اختار الخطة واللايف ستايل (ويا العمر والجنس والطول والوزن بالتقييم الأساسي) حتى تنبني الخطة الأسبوعية.',
+      wmPlanNote: 'الأكلات وسعراتها وبروتينها من جدول الأكل بشيت Abbott؛ قيم المكمل من مكتبة المنتجات. خطة مقترحة تحتاج موافقة الأخصائي.',
+      smWeightMode: 'الملاحظة تتبع خطة إدارة الوزن (المكمل يتغير من هناك).', wmCurW: 'الوزن الحالي',
+      mpRepMeal: 'بدل الفطور', mpRepSnack: 'بدل السناك', mpPartial: 'بدل جزء من الفطور', mpB: 'فطور', mpS: 'سناك', mpL: 'غداء', mpD: 'عشاء', mpDay: 'اليوم', mpDayN: 'يوم', mpAvg: 'معدل اليوم', total: 'المجموع', prepMissing: 'كمية التحضير ناقصة بالمنتجات',
       productsTab: 'المنتجات', compare: 'المقارنة (لكل حصة)', edit: 'تعديل', save: 'حفظ', resetP: 'إرجاع للبيانات الأصلية', per100kcal: 'بروتين لكل 100 سعرة (غم)', servPack: 'حصص بالعبوة', costServ: 'كلفة الحصة (دينار)', notProvided: 'غير متوفر', legend: 'المصادر', prodNote: 'القيم مأخوذة فقط من المواد اللي أرسلتها. الحقول الفارغة تبقى فارغة لحد ما تملأها.', bestFor: 'مصمم لـ', useG: 'تغذية عامة', useD: 'السكري', useO: 'نقص الوزن المرتبط بالسرطان',
       modules: 'الوحدات الاختيارية', modulesNote: 'كل وحدة اختيارية وتستخدم بيانات هذا المريض بدون ما تسأل مرة ثانية.', results: 'النتائج', status: 'الحالة', proposed: 'مقترح', approvedS: 'تمت الموافقة',
       wmApprove: 'الطبيب يوافق على أهداف السعرات والبروتين', wmOverride: 'تجاوز من الطبيب لإنقاص الوزن', wmOverrideWhy: 'سبب التجاوز', wmAdj: 'تعديل هدف الطاقة (اختياري)',
@@ -98,7 +112,7 @@
       inj: { none: 'لا يوجد', inf_mild: 'خفيفة', inf_moderate: 'متوسطة', inf_severe: 'شديدة', tr_skeletal: 'هيكلي', tr_blunt: 'كليل', tr_head: 'إصابة رأس', su_minor: 'صغرى', su_major: 'كبرى', bu_40: '40%', bu_100: '100%' },
       stress: 'مستوى الإجهاد / الهدم', pfactor: 'معامل البروتين (غم/كغم)',
       lvl: { normal: 'طبيعي', mild: 'خفيف', moderate: 'متوسط', severe: 'شديد' },
-      intake: 'المتناول التقريبي من السعرات', intakeP: 'المتناول من البروتين (اختياري)', npo: 'NPO (لا شيء بالفم ولا حتى سوائل)',
+      intake: 'المتناول التقريبي من السعرات', intakeP: 'المتناول من البروتين (اختياري)', npo: 'NPO (سوائل فقط: فموي أو N.G tube)',
       balance: 'العجز / الفائض الكلي', deficit: 'عجز', surplus: 'فائض', met: 'الاحتياج مُغطّى',
       formulaBal: 'المطلوب − المتناول', kcalDay: 'سعرة/يوم', gDay: 'غم/يوم', proteinGap: 'نقص البروتين',
       notes: 'ملاحظات سريرية', reviewed: 'تمت المراجعة والموافقة من الأخصائي',

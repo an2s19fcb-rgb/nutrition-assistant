@@ -183,6 +183,7 @@
   function modField(id, f, m) {
     if (f.female && st.rec.a.gender !== 'f') return '';
     if (f.when && !f.when(m)) return '';
+    if (f.t === 'auto') { const a = st.rec.a, o = Calc.compute(a); return `<div class="f"><span class="note" style="margin:0">${esc(L_(f))}</span><div class="fres" style="margin:4px 0 0"><b><bdi dir="ltr">${a.weight ? esc(a.weight) + ' kg' : '—'}</bdi></b><span class="pill blue">BMI ${o.bmi === null ? '—' : fmt(o.bmi, 1)}</span></div><small class="note">${esc(T.wmAutoW)}</small></div>`; }
     const key = `${id}.${f.k}`, v = m[f.k], lab = esc(L_(f)), unit = f.unit ? `<span class="u">${esc(L_(f.unit))}</span>` : '';
     if (f.t === 'one' || f.t === 'many') {
       const on = (x) => (f.t === 'many' ? (v || []).includes(x) : v === x);
@@ -204,19 +205,24 @@
     const m = mods()[id], S = Mods.SCHEMA[id];
     let extra = '';
     if (id === 'weight') {
-      extra = `<div class="grid" style="margin-top:12px">
-          <label class="f">${esc(T.wmAdj)}<span class="inp"><input data-mk="weight.adjKcal" inputmode="decimal" value="${esc(m.adjKcal ?? '')}"><span class="u">kcal</span></span></label></div>
+      const sv = m.suppN ?? '';
+      extra = `<div id="wmProd"></div>
+        <details class="more" ${m.adjKcal || m.pf || (m.suppN !== undefined && m.suppN !== '') ? 'open' : ''}><summary>${esc(T.wmAdjust)}</summary><div class="grid">
+          <label class="f">${esc(T.wmAdj)}<span class="inp"><input data-mk="weight.adjKcal" inputmode="decimal" value="${esc(m.adjKcal ?? '')}"><span class="u">kcal</span></span></label>
+          <label class="f">${esc(T.wmPf)}<span class="inp"><select data-mk="weight.pf"><option value="">${esc(T.auto)}</option>${[0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0].map((x) => `<option value="${x}"${String(x) === String(m.pf ?? '') ? ' selected' : ''}>${x}</option>`).join('')}</select><span class="u">g/kg</span></span></label>
+          <label class="f">${esc(T.wmSuppN)}<span class="inp"><select data-mk="weight.suppN"><option value="">${esc(T.auto)}</option>${[0, 1, 2, 3].map((x) => `<option value="${x}"${String(x) === String(sv) ? ' selected' : ''}>${x}</option>`).join('')}</select></span></label></div></details>
         <label class="check"><input type="checkbox" data-mk="weight.approved" ${m.approved ? 'checked' : ''}><span>${esc(T.wmApprove)}</span></label>
         <div id="wmOv"></div>
-        <div class="step"><h3>${esc(T.wmLog)}</h3>
+        <div class="step"><h3>${esc(T.wmWeek)}</h3><div id="wmPlan"></div></div>
+        <details class="more" ${(m.log || []).length ? 'open' : ''}><summary>${esc(T.wmLog)}</summary>
           <div class="row"><span class="inp" style="flex:1"><input type="date" id="wlDate" value="${localDate()}"></span><span class="inp" style="width:7.5em"><input id="wlW" inputmode="decimal" placeholder="kg" value="${esc(st.rec.a.weight || '')}"><span class="u">kg</span></span><button type="button" class="btn sm primary" id="wlAdd">${esc(T.wmAddW)}</button></div>
-          <div id="wlBox"></div></div>`;
+          <div id="wlBox"></div></details>`;
     }
-    return `<section class="card mod" id="mod-${id}"><h2>${esc(L_(S))}</h2><div class="grid">${S.fields.map((f) => modField(id, f, m)).join('')}</div>${extra}
-      <div class="step"><h3>${esc(T.results)}</h3><div id="modres-${id}"></div></div></section>`;
+    const res = `<div class="step"><h3>${esc(T.results)}</h3><div id="modres-${id}"></div></div>`;
+    return `<section class="card mod" id="mod-${id}"><h2>${esc(L_(S))}</h2><div class="grid">${S.fields.map((f) => modField(id, f, m)).join('')}</div>${id === 'weight' ? res + extra : extra + res}</section>`;
   }
   const flagHtml = (fl) => fl.map((f) => `<div class="${f.lvl === 'info' ? 'info' : 'alert'}${f.lvl === 'alert' ? ' strong' : ''}">${esc(L_(f))}</div>`).join('');
-  function modCtx() { const a = st.rec.a, M = mods(); const onc = M.oncology && M.oncology.on ? Mods.oncology(M.oncology, a, Calc.compute(a)) : null; return { findings: (a.smart && a.smart.f) || [], oncologyRisk: !!onc }; }
+  function modCtx() { const a = st.rec.a, M = mods(); const onc = M.oncology && M.oncology.on ? Mods.oncology(M.oncology, a, Calc.compute(a)) : null; return { findings: (a.smart && a.smart.f) || [], oncologyRisk: !!onc, products: prodList() }; }
   function refreshMods(o) {
     const a = st.rec.a, M = mods(); if (!$('#modsWrap')) return;
     const kv = (k, v) => `<div class="kvr"><span>${esc(k)}</span><b>${v}</b></div>`;
@@ -231,18 +237,32 @@
       const key = `${r.target}|${r.protein}`;
       if (m.approved && m.approvedKey !== key) { if (m.approvedKey === undefined) m.approvedKey = key; else { m.approved = false; const cb = $('[data-mk="weight.approved"]'); if (cb) cb.checked = false; r = Mods.weight(m, a, o, modCtx()); } }
       const sign = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), 1);
+      // suggested plan from BMI / weight history
+      $$('[data-mk="weight.goal"]').forEach((b) => { b.classList.toggle('sugg', b.dataset.mv === r.suggest); b.dataset.why = b.dataset.mv === r.suggest ? 'data' : ''; });
       $('#modres-weight').innerHTML = [
-        kv(T.wmBmiNow, r.bmi === null ? '—' : fmt(r.bmi, 1)), r.targetBmi !== null ? kv(T.wmBmiTarget, fmt(r.targetBmi, 1)) : '',
-        r.chUsual !== null ? kv(T.wmChUsual, `<bdi dir="ltr">${sign(r.chUsual)}%</bdi>`) : '', r.chPrev !== null ? kv(T.wmChPrev, `<bdi dir="ltr">${sign(r.chPrev)}%</bdi>`) : '',
-        r.eer !== null ? kv(T.wmEer, `<bdi dir="ltr">${fmt(r.eer)} kcal</bdi>`) : '', r.rate !== null ? kv(T.wmRate, `<bdi dir="ltr">${sign(r.rate)} ${esc(T.perWeek)}</bdi>`) : '',
-        r.adj !== null ? kv(T.wmAdjL, `<bdi dir="ltr">${sign(r.adj)} kcal</bdi>`) : '',
-        r.target !== null ? `<div class="fres"><span>${esc(T.wmTarget)} · <span class="pill ${m.approved ? '' : 'warn'}">${esc(m.approved ? T.approvedS : T.proposed)}</span></span><b><bdi dir="ltr">${fmt(r.target)} kcal</bdi>${r.protein !== null ? ` · <bdi dir="ltr">${fmt(r.protein, 1)} g</bdi>` : ''}</b></div>` : (r.protein !== null ? kv(T.wmProtein, `<bdi dir="ltr">${fmt(r.protein, 1)} g</bdi>`) : ''),
-        r.expected !== null ? kv(T.wmExpected, `<bdi dir="ltr">${sign(r.expected)} kg</bdi>`) + `<p class="note">${esc(T.wmExpNote)}</p>` : '',
+        r.eer !== null ? kv(T.wmEer, `<bdi dir="ltr">${fmt(r.bmr, 1)} × ${r.pal} = ${fmt(r.eer)} kcal</bdi>`) : '',
+        r.adj !== null && r.adj !== 0 ? kv(T.wmAdjL, `<bdi dir="ltr">${sign(r.adj)} kcal</bdi>`) : '',
+        r.target !== null ? `<div class="fres"><span>${esc(T.wmTarget)} · <span class="pill ${m.approved ? '' : 'warn'}">${esc(m.approved ? T.approvedS : T.proposed)}</span></span><b><bdi dir="ltr">${fmt(r.target)} kcal</bdi>${r.protein !== null ? ` · <bdi dir="ltr">${fmt(r.protein, 1)} g</bdi>` : ''}</b></div>` : '',
+        r.protein !== null ? `<p class="note">${esc(T.wmProtein)}: <bdi dir="ltr">${r.pf} g/kg × ${fmt(r.refW, 1)} kg${r.refW !== r.curW ? ' (BMI 25)' : ''}</bdi></p>` : '',
         flagHtml(r.flags)].join('');
+      const wp = $('#wmProd');
+      if (wp) {
+        const prods = prodList(), pname = (p) => (p ? (st.lang === 'ar' ? p.ar : p.name) : ''), cur = m.prod || 'auto';
+        wp.innerHTML = m.goal && !r.blocked ? `<p class="note">${esc(T.smProd)}${r.prod && r.servings ? ` · <b>${r.servings} ${esc(T.wmPerDay)}</b>` : ''}</p><div class="seg">
+          <button type="button" class="chip sm" data-wprod="auto" aria-pressed="${cur === 'auto'}">${esc(T.smAuto)} · ${esc(pname(prods.find((p) => p.id === r.prodAuto)))}</button>
+          ${prods.map((p) => `<button type="button" class="chip sm" data-wprod="${p.id}" aria-pressed="${cur === p.id}">${esc(pname(p))}</button>`).join('')}</div>` : '';
+      }
+      renderPlan(r);
       const ov = $('#wmOv');
       if (ov) ov.innerHTML = m.goal === 'loss' && (r.blocked || m.override) ? `<label class="check"><input type="checkbox" data-mk="weight.override" ${m.override ? 'checked' : ''}><span>${esc(T.wmOverride)}</span></label>${m.override ? `<label class="f">${esc(T.wmOverrideWhy)}<span class="inp"><input data-mk="weight.overrideWhy" value="${esc(m.overrideWhy || '')}"></span></label>` : ''}` : '';
       renderLog(r, m);
     }
+  }
+  function renderPlan(r) {
+    const box = $('#wmPlan'); if (!box) return;
+    if (st.rec.a.npo) { box.innerHTML = `<p class="note">${esc(T.wmNpo)}</p>`; return; }
+    if (!r.plan) { box.innerHTML = `<p class="note">${esc(r.blocked ? T.wmBlockedPlan : T.wmNoPlan)}</p>`; return; }
+    box.innerHTML = Report.planTable(r, st.lang, T) + `<p class="note">${esc(T.wmPlanNote)}</p>`;
   }
   function renderLog(r, m) {
     const box = $('#wlBox'); if (!box) return;
@@ -253,7 +273,7 @@
       <div class="kvr"><span>${esc(T.wmChange)}</span><b><bdi dir="ltr">${r.change > 0 ? '+' : ''}${fmt(r.change, 1)} kg</bdi></b></div>
       ${r.progress !== undefined ? `<div class="kvr"><span>${esc(T.wmProgress)}</span><b>${r.progress}%</b></div>` : ''}
       <div class="flist">${r.log.map((x) => `<div class="row between logr"><span>${esc(x.date)}</span><b><bdi dir="ltr">${fmt(x.w, 1)} kg</bdi></b><button type="button" class="x" data-wldel="${esc(x.date)}|${esc(x.w)}">×</button></div>`).join('')}</div>`;
-    drawLog(r, Calc.num(m.targetW));
+    drawLog(r, null);
   }
   function drawLog(r, target) {
     const s = $('#wlSvg'); if (!s) return;
@@ -283,6 +303,8 @@
       const card = $('#mod-' + id); if (card) { card.outerHTML = modCard(id); }
       update(); return;
     }
+    const wpb = e.target.closest('[data-wprod]');
+    if (wpb) { mods().weight.prod = wpb.dataset.wprod; update(); return; }
     if (e.target.id === 'wlAdd') {
       const w = Calc.num($('#wlW').value), d = $('#wlDate').value; if (w === null || !d) return;
       const m = mods().weight; m.log = (m.log || []).filter((x) => x.date !== d).concat([{ date: d, w }]); update(); return;
@@ -295,7 +317,7 @@
     const [id, k] = el.dataset.mk.split('.'), m = mods()[id];
     m[k] = el.type === 'checkbox' ? el.checked : el.value;
     if (id === 'weight' && k === 'approved') { const a = st.rec.a, r = Mods.weight(m, a, Calc.compute(a), modCtx()); m.approvedKey = el.checked ? `${r.target}|${r.protein}` : undefined; }
-    if (el.tagName === 'SELECT' && Mods.SCHEMA[id].fields.some((f) => f.when)) { const card = $('#mod-' + id); if (card && k !== 'pf') card.outerHTML = modCard(id); }
+    if (el.tagName === 'SELECT' && Mods.SCHEMA[id].fields.some((f) => f.when)) { const card = $('#mod-' + id); if (card && k !== 'pf' && k !== 'suppN') card.outerHTML = modCard(id); }
     if (el.type === 'checkbox' && k === 'override') { update(); return; }
     update();
   };
@@ -335,9 +357,10 @@
     $$('#smF [data-sf]').forEach((b) => { const why = sug.map[b.dataset.sf]; b.classList.toggle('sugg', !!why); b.dataset.why = why || ''; });
     const kinds = new Set(Object.values(sug.map));
     $('#smSrc').innerHTML = [kinds.has('data') ? `<span class="dot"></span> ${esc(T.sugData)}` : '', kinds.has('history') ? `<span class="dot h"></span> ${esc(T.sugHist)} (${sug.similarCount})` : ''].filter(Boolean).join(' · ');
-    const pl = S.f.length ? Smart.plan(S, o, a) : null, auto = Smart.autoProduct(Smart.disease(a)), cur = S.prod || 'auto';
+    const wctx = !a.npo ? Smart.weightCtx(a, o) : null;
+    const pl = a.npo ? Smart.liquid(S, o, a) : S.f.length && !wctx ? Smart.plan(S, o, a) : null, auto = Smart.autoProduct(Smart.disease(a)), cur = S.prod || 'auto';
     const prods = prodList(), pname = (p) => (p ? (st.lang === 'ar' ? p.ar : p.name) : '');
-    $('#smProd').innerHTML = pl && pl.prod ? `<p class="note">${esc(T.smProd)}</p><div class="seg">
+    $('#smProd').innerHTML = wctx ? `<p class="note">${esc(T.smWeightMode)}</p>` : pl && pl.prod && !(a.npo && a.npoRoute === 'none') ? `<p class="note">${esc(T.smProd)}</p><div class="seg">
       <button type="button" class="chip sm" data-sp="auto" aria-pressed="${cur === 'auto'}">${esc(T.smAuto)} · ${esc(pname(prods.find((p) => p.id === auto)))}</button>
       ${prods.map((p) => `<button type="button" class="chip sm" data-sp="${p.id}" aria-pressed="${cur === p.id}">${esc(pname(p))}</button>`).join('')}</div>` : '';
     if (!S.edited) S.text = Smart.compose(S, o, st.lang, a.date, a);
@@ -350,7 +373,7 @@
   const qtyOpts = (f) => (f.piece ? range(1, 12, 1).map((x) => x / 2) : [5, 10, 15, 20, ...range(25, 1000, 25)]);
   function renderOral() {
     const a = st.rec.a, box = $('#oralBox'); if (!box) return;
-    if (a.npo) { box.innerHTML = ''; return; }
+    if (a.npo) { box.innerHTML = `<p class="note">${esc(T.npoRoute)}</p><div class="seg">${chip('npoRoute', 'oral', T.npoOral)}${chip('npoRoute', 'ng', T.npoNg)}${chip('npoRoute', 'none', T.npoNone)}</div>`; return; }
     a.foods = a.foods || [];
     const groups = ['all', ...Calc.FOOD_GROUPS];
     box.innerHTML = `<h3 class="sub">${esc(T.foodCalc)}</h3>
@@ -510,7 +533,7 @@
   document.addEventListener('input', (e) => {
     const k = e.target.dataset && e.target.dataset.k; if (!k || !st.rec) return;
     st.rec.a[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    if (k === 'npo') renderOral();
+    if (k === 'npo') { renderOral(); if ($('#modsWrap')) renderMods(); }
     update();
   });
   document.addEventListener('click', (e) => {
