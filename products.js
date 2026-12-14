@@ -4,7 +4,7 @@
   'use strict';
   // src: iq = Abbott Iraq material (slide / Iraq pack photo), label = pack label from another market, calc = derived from listed values, user = edited by the user
   const FIELDS = [
-    ['pack', 'text', 'Pack', 'العبوة'], ['serving', 'text', 'Serving', 'الحصة'], ['scoops', 'num', 'Scoops per serving', 'عدد السكوبات لكل حصة'], ['water', 'num', 'Water per serving (ml)', 'الماي لكل حصة (مل)'], ['scoopsL', 'num', 'Scoops per 1 L water', 'سكوبات لكل 1 لتر ماي'], ['powder', 'num', 'Powder per serving (g)', 'البودرة لكل حصة (غم)'],
+    ['pack', 'text', 'Pack', 'العبوة'], ['serving', 'text', 'Serving', 'الحصة'], ['scoops', 'num', 'Scoops per serving', 'عدد السكوبات لكل حصة'], ['water', 'num', 'Water per serving (ml)', 'الماي لكل حصة (مل)'], ['powder', 'num', 'Powder per serving (g)', 'البودرة لكل حصة (غم)'],
     ['kcal', 'num', 'Energy per serving (kcal)', 'الطاقة لكل حصة (سعرة)'], ['protein', 'num', 'Protein per serving (g)', 'البروتين لكل حصة (غم)'],
     ['carbs', 'num', 'Carbohydrate per serving (g)', 'النشويات لكل حصة (غم)'], ['sugar', 'num', 'Sugars per serving (g)', 'السكريات لكل حصة (غم)'],
     ['fat', 'num', 'Fat per serving (g)', 'الدهون لكل حصة (غم)'], ['fibre', 'num', 'Dietary fibre per serving (g)', 'الألياف لكل حصة (غم)'],
@@ -40,8 +40,8 @@
       pack: v('380 g powder, vanilla', 'iq'), packG: v(380, 'iq'), kcal: v(302, 'iq'), protein: v(15.97, 'iq'), epa: v(1.105, 'iq'),
       daily: v('2 servings daily (Abbott recommendation from diagnosis)', 'iq'),
       features: v('Calorie dense; EPA to help down-regulate cancer-related inflammation; antioxidant vitamins C and E; scFOS fibre; MCT fat', 'iq'),
-      serving: v('240 ml: 95 ml water + powder, then 95 ml water', 'label'), powder: v(75, 'label'), water: v(190, 'label'),
-      scoopsL: v(9, 'iq'), admin: v('Standard reconstitution 9 scoops powder per 1 L water; about 1.26 kcal/ml (confirmed by Ayub 2026-12-14). Label from another market: 312.4 g powder per 1 L.', 'iq'),
+      serving: v('240 ml = 9 scoops (75 g) + 190 ml water', 'iq'), scoops: v(9, 'iq'), powder: v(75, 'iq'), water: v(190, 'iq'),
+      admin: v('One 240 ml serving: 9 scoops (75 g powder) + 190 ml water; about 1.26 kcal/ml (Abbott ProSure slides, p.18). Mix 95 ml water + powder, then add 95 ml water (pack label).', 'iq'),
       storage: v('Opened: cool dry place, use within 2 weeks. Reconstituted: use within 24 hours.', 'label'),
       evidence: v('Fearon 2006; Wigmore 1996, 2000; Gogos 1998 (cited on pack). ProSure core claims 29-Oct-2013; ProSure S746 product monograph (cited on Abbott slide).', 'iq')
     } }
@@ -81,8 +81,6 @@
     const q = (x) => Math.round(x * n * 10) / 10;
     if (sc) out.push(`${q(sc)} ${ar ? 'سكوب' : 'scoops'}`); else if (pw) out.push(`${Math.round(pw * n)} ${ar ? 'غم بودرة' : 'g powder'}`); else missing.push('scoops');
     if (w) out.push(`${Math.round(w * n)} ${ar ? 'مل ماي' : 'ml water'}`); else missing.push('water');
-    const sl = val(p, 'scoopsL');
-    if (!sc && sl) return { text: out.join(' + ') + ` (${sl} ${ar ? 'سكوب لكل 1 لتر ماي' : 'scoops per 1 L water'})`, missing: missing.filter((x) => x !== 'scoops') };
     return { text: out.join(' + '), missing };
   }
   // Abbott Glucerna plan by BMI (slide adapted from the Diabetes-Specific Nutrition Algorithm, Mechanick 2012)

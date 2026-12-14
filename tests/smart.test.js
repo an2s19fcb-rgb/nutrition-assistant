@@ -61,7 +61,7 @@ t('supplement preparation from the product library; missing values flagged', () 
   const P = global.Products.merged(null), g = P.find((p) => p.id === 'glucerna'), pr = P.find((p) => p.id === 'prosure');
   assert.match(S.suppLine(P[0], 2, 'ar'), /إنشور كومبليت 2 حصص = 12 سكوب \+ 390 مل ماي \(460 kcal/);
   assert.match(S.suppLine(g, 2, 'ar'), /جلوسيرنا 2 حصص = 10 سكوب \+ 400 مل ماي \(452 kcal/);
-  assert.match(S.suppLine(pr, 1, 'en'), /ProSure 1 serving = 75 g powder \+ 190 ml water \(9 scoops per 1 L water\) \(302 kcal/);
+  assert.match(S.suppLine(pr, 1, 'en'), /ProSure 1 serving = 9 scoops \+ 190 ml water \(302 kcal/);
 });
 t('NPO: fluids by mouth -> soups + supplement; N.G tube -> feeds; nothing by mouth -> no oral plan', () => {
   global.MealPlan = require(path.join(dir, 'mealplan.js')); global.Mods = require(path.join(dir, 'modules.js'));
