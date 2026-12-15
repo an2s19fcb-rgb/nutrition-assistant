@@ -194,7 +194,7 @@ const URL_ = process.argv[2], SHOTS = process.argv[3];
   await p.click('#tabs [data-view=products]'); await p.waitForSelector('.cmp');
   const cmp = await p.textContent('.cmp');
   assert.match(cmp, /Ensure Complete/); assert.match(cmp, /230/); assert.match(cmp, /8\.6/); assert.match(cmp, /10\.16/); assert.match(cmp, /302/); assert.match(cmp, /15\.97/); assert.match(cmp, /1\.06/); assert.match(cmp, /228/); assert.match(cmp, /800\.3/); ok('Comparison table: Ensure 230/8.6, Glucerna 228 kcal/10.16 g/myo-inositol 800.3 mg, ProSure 302/15.97/EPA 1.06');
-  assert.match(cmp, /30\.87†/); ok('Values from other-market labels are marked †');
+  assert.ok(!/†/.test(cmp)); assert.match(await p.textContent('#pc-prosure'), /†/); ok('Numbers all from Abbott files; remaining label values (ProSure storage) still marked †');
   assert.match(await p.textContent('#pc-glucerna'), /Not provided/); ok('Missing values shown as Not provided, not invented');
   await p.click('[data-pedit=ensure]'); await p.fill('[data-pf=price]', '25000'); await p.click('#pSave');
   const costRow = await p.$$eval('.cmp tr', (rs) => rs.map((r) => r.textContent).find((t) => /Cost per serving/.test(t)));

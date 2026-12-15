@@ -20,12 +20,13 @@
     { id: 'ensure', name: 'Ensure Complete', ar: 'إنشور كومبليت', use: 'general', f: {
       pack: v('400 g powder, vanilla', 'iq'), packG: v(400, 'iq'), serving: v('6 scoops + 195 ml water = 230 ml', 'iq'), scoops: v(6, 'iq'), water: v(195, 'iq'),
       kcal: v(230, 'iq'), protein: v(8.6, 'iq'), fos: v(2.3, 'iq'),
-      carbs: v(30.87, 'label'), fat: v(7.53, 'label'), fibre: v(2.31, 'label'),
-      powder: v(53.8, 'calc'),
+      // Ensure Monograph FINAL.pdf p.25 dosage guide (Zwolle 230 kcal column) and p.19 fibre
+      carbs: v(30.9, 'iq'), fat: v(7.5, 'iq'), fibre: v(2.3, 'iq'),
+      powder: v(53.8, 'iq'),
       features: v('Complete and balanced nutrition; 32 vital nutrients; 12 immune nutrients; lactose free; gluten free', 'iq'),
       vitmin: v('Includes protein, vitamins A, E, C, D, B6, B12, selenium, zinc and iron (per Abbott slide footnote)', 'iq'),
       ingredients: v('Hydrolysed corn starch, maltodextrin, sucrose, milk protein concentrate, high oleic sunflower oil, soy protein isolate, FOS, soy oil, minerals, canola oil, flavouring, vitamins, antioxidants. Contains milk, soy.', 'label'),
-      admin: v('6 scoops in 195 ml water makes one 230 ml serving. Standard dilution 233.8 g powder per 1 L water.', 'label'),
+      admin: v('6 scoops (53.8 g) in 195 ml cold water makes one 230 ml serving, 1 kcal/ml; a 400 g can gives about 7.5 servings. Can be taken by mouth or tube-fed, as a meal replacement or a supplement to meals (Ensure Monograph p.25).', 'iq'),
       storage: v('Unopened: room temperature. Opened: keep lid tightly closed, cool dry place, use within 3 weeks. Once mixed: cover, refrigerate, use within 24 hours.', 'label'),
       cautions: v('Not for people with galactosaemia. Not for children unless recommended by a healthcare professional. Not for parenteral use.', 'label')
     } },
