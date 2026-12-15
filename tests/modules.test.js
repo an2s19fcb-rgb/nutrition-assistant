@@ -11,8 +11,8 @@ t('diabetes thresholds (all fields optional)', () => {
   assert.ok(has(M.diabetes({ glucose: 220 }), /140–180/)); assert.ok(has(M.diabetes({ glucose: 350 }), /severe hyperglycaemia/)); assert.strictEqual(M.diabetes({ glucose: 150 }).length, 0);
   assert.ok(has(M.diabetes({ rbg: 220 }), /140–180/)); // older records
 });
-t('diabetes: routine and sugary foods; only 4 fields', () => {
-  assert.deepStrictEqual(M.SCHEMA.diabetes.fields.map((f) => f.k), ['type', 'glucose', 'hba1c', 'diet']);
+t('diabetes: routine and sugary foods; 6 fields', () => {
+  assert.deepStrictEqual(M.SCHEMA.diabetes.fields.map((f) => f.k), ['type', 'dur', 'rx', 'glucose', 'hba1c', 'diet']);
   assert.ok(has(M.diabetes({ diet: ['skips'] }), /Skips meals/)); assert.ok(has(M.diabetes({ diet: ['drinks'] }), /Sweetened drinks/));
   assert.ok(has(M.diabetes({}, { foods: [{ id: 'dates' }, { id: 'kunafa' }, { id: 'fish' }] }), /Dates, Kunafa\./));
 });
@@ -97,5 +97,16 @@ t('weight: Glucerna follows the Abbott BMI plan', () => {
   const mid = dm(60); assert.strictEqual(mid.glu, 'normal'); assert.strictEqual(mid.servings, 1); assert.ok(mid.plan.days.every((d) => d.slots[0].partial && d.slots[0].supp));
   const thin = dm(50); assert.strictEqual(thin.glu, 'under'); assert.deepStrictEqual(thin.plan.days[0].slots.filter((s) => s.kind === 'supp').map((s) => s.time), ['11:00', '22:00']);
   const x = { ...a, mods: { diabetes: { on: true } } }; assert.strictEqual(M.weight({ goal: 'loss', life: 'mod', suppN: '1' }, x, Calc.compute(x), ctx).glu, null);
+});
+t('diabetes pathway decided from the data: 4 weeks only for new type 2 without medicine; BMI >= 23 -> structured plan', () => {
+  const thin = { weight: 60, height: 170 }, heavy = { weight: 90, height: 170 };
+  assert.strictEqual(M.dmPath({ type: 't2', dur: 'new', rx: 'none' }, heavy), 'w4');
+  assert.strictEqual(M.dmPath({ type: 't2', dur: 'new', rx: 'tabs' }, thin), null);
+  assert.strictEqual(M.dmPath({ type: 't2', dur: 'long', rx: 'tabs' }, heavy), 'ow');
+  assert.strictEqual(M.dmPath({ type: 't1', dur: 'new', rx: 'none' }, heavy), null);
+  assert.strictEqual(M.dmPath({}, heavy), null);
+  assert.ok(has(M.diabetes({ type: 't2', dur: 'new', rx: 'none' }, thin), /4-week Glucerna plan applies/));
+  assert.ok(has(M.diabetes({ rx: 'insulin' }), /On insulin/));
+  assert.ok(M.conditions({}, { mods: { diabetes: { on: true, rx: 'insulin' } } }).insulin);
 });
 console.log(`modules tests passed: ${n}`);

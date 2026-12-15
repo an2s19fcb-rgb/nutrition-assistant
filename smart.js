@@ -89,6 +89,23 @@
     return { c, d, small, prod, s, given, slots, pLeft, combo: pLeft ? proteinCombo(pLeft) : [], over3: !!(s && s.n > 3) };
   }
 
+
+  // Extra diabetes lines from the Abbott Glucerna material; pathway decided by Mods.dmPath from the entered data.
+  // Only claims that match the studied population are written (no myo-inositol claims, no "stable in 4 weeks").
+  function dmLines(a, o, prod, lang) {
+    const ar = lang === 'ar', m = a.mods || {}, dm = m.diabetes && m.diabetes.on ? m.diabetes : null, onc = !!(m.oncology && m.oncology.on), out = [];
+    const isDm = !!dm || (prod && prod.id === 'glucerna');
+    const add = (en, x) => out.push(ar ? x : en);
+    const M = root.Mods || (typeof require !== 'undefined' ? (() => { try { return require('./modules.js'); } catch (e) { return null; } })() : null);
+    const pw = dm && M && M.dmPath ? M.dmPath(dm, a) : null;
+    if (pw === 'w4') add('4-week plan (newly diagnosed type 2, no medicine; Peng 2019): follow this daily plan for 4 weeks with Glucerna as above; review glucose readings with the physician after 4 weeks; HbA1c after 3 months. Aim: steadier glucose within the day.',
+      'خطة 4 أسابيع (سكري نوع ثاني جديد بدون علاج؛ Peng 2019): نفس هالخطة يومياً لمدة 4 أسابيع وجلوسيرنا مثل ما مكتوب؛ مراجعة قراءات السكر ويا الطبيب بعد 4 أسابيع، والتراكمي بعد 3 أشهر. الهدف: سكر أثبت خلال اليوم.');
+    else if (pw === 'ow') add('Type 2 with BMI ≥ 23 (Chee 2017): walk 150 min a week if the physician allows; HbA1c review after 3 months.', 'نوع ثاني مع BMI ≥ 23 (Chee 2017): مشي 150 دقيقة بالأسبوع إذا الطبيب يسمح؛ مراجعة التراكمي بعد 3 أشهر.');
+    if (dm && prod && prod.id === 'ensure') add('Diabetic patient: Glucerna raises glucose after a serving less than Ensure (Devitt 2013).', 'مريض سكري: جلوسيرنا يرفع السكر بعد الحصة أقل من انشور (Devitt 2013).');
+    if (isDm && onc) add('Diabetes with cancer: more healthy fat and less carbohydrate (cancer nutrition guidelines, ProSure slides p.12).', 'سكري مع سرطان: دهون صحية أكثر ونشويات أقل (إرشادات تغذية السرطان، ملف بروشور ص12).');
+    return out;
+  }
+
   const TX = {
     en: { title: 'Smart note', find: 'Findings', tgt: 'Target', gap: 'Gap', intake: 'Intake', plan: 'Daily plan', meal: 'Main meal', smeal: 'Small meal', dmeal: 'Meal (½ plate vegetables, ¼ protein, ¼ bread/rice)', snack: 'Snack: dates, custard, milk pudding or nuts', dsnack: 'Snack: laban, yoghurt, a piece of fruit or a few nuts', serving: 'serving', servings: 'servings', addP: 'Add protein', tips: 'Tips', avoid: 'Avoid', foot: 'Proposed plan, needs specialist approval.', espen: 'ESPEN oncology', noGap: 'set the number of servings once intake is entered', over3: 'Gap needs more than 3 servings a day: discuss other nutrition support with the specialist.', prosure2: 'Abbott recommends 2 servings a day for ProSure.', prepMissing: 'preparation amount missing: add scoops / water in Products', routeQ: 'choose: oral fluids or N.G tube', ng: 'fluids by N.G tube', oralLiq: 'oral fluids only', nothing: 'nothing by mouth', nothingPlan: 'Nothing by mouth: no oral plan. Nutrition support (enteral / parenteral) as the physician decides; reassess daily.', liqPlan: 'Fluid plan', viaNg: 'by N.G tube', soupNote: '(not counted: no value in the sheet)', total: 'Total', over6: 'Gap needs more than 6 servings a day: discuss enteral formula / other support with the specialist.', wm: 'Weight management', approved: 'approved', proposed: 'proposed', wmNeed: 'Complete the lifestyle and the basic data to build the plan.', supp: 'Supplement', ckdSupp: 'none added automatically (kidney disease): specialist to choose', day1: 'Day 1 of the weekly plan', dayTotal: 'Day total', weekNote: 'Full 7-day table in the Weight management section and the report.', repMeal: 'Breakfast replacement', repSnack: 'Snack replacement', partial: 'Partial breakfast replacement', gluUnder: 'Glucerna plan for BMI < 18.5: supplement mid-morning and evening supper', gluNormal: 'Glucerna plan for BMI 18.5–22.9: partial breakfast replacement', gluOver: 'Glucerna plan for BMI ≥ 23: replaces breakfast and the afternoon snack' },
     ar: { title: 'ملاحظة ذكية', find: 'الحالات', tgt: 'الهدف', gap: 'العجز', intake: 'المتناول', plan: 'الخطة اليومية', meal: 'وجبة رئيسية', smeal: 'وجبة صغيرة', dmeal: 'وجبة (½ الصحن خضار، ¼ بروتين، ¼ خبز/تمن)', snack: 'خفيفة: تمر، كسترد، محلبي أو مكسرات', dsnack: 'خفيفة: لبن، روب، حبة فاكهة أو شوية مكسرات', serving: 'حصة', servings: 'حصص', addP: 'إضافة بروتين', tips: 'نصائح', avoid: 'يُتجنّب', foot: 'خطة مقترحة، تحتاج موافقة الأخصائي.', espen: 'ESPEN للأورام', noGap: 'عدد الحصص يتحدد بعد إدخال المتناول', over3: 'العجز يحتاج أكثر من 3 حصص يومياً: يُناقش دعم غذائي آخر ويا الأخصائي.', prosure2: 'توصية Abbott لـ ProSure حصتين يومياً.', prepMissing: 'كمية التحضير ناقصة: أضف السكوبات / الماي بتبويب المنتجات', routeQ: 'اختار: سوائل فموي أو N.G tube', ng: 'سوائل عن طريق N.G tube', oralLiq: 'سوائل فموي فقط', nothing: 'لا شيء بالفم', nothingPlan: 'لا شيء بالفم: ماكو خطة فموية. الدعم الغذائي (أنبوبي / وريدي) حسب قرار الطبيب؛ إعادة تقييم يومياً.', liqPlan: 'خطة السوائل', viaNg: 'عن طريق N.G tube', soupNote: '(ما محسوبة: ما إلها قيمة بالشيت)', total: 'المجموع', over6: 'العجز يحتاج أكثر من 6 حصص يومياً: يُناقش محلول أنبوبي / دعم آخر ويا الأخصائي.', wm: 'إدارة الوزن', approved: 'موافق عليها', proposed: 'مقترحة', wmNeed: 'أكمل اللايف ستايل والبيانات الأساسية حتى تنبني الخطة.', supp: 'المكمل', ckdSupp: 'ما انضاف تلقائياً (مرض كلى): الأخصائي يختار', day1: 'اليوم الأول من الخطة الأسبوعية', dayTotal: 'مجموع اليوم', weekNote: 'جدول الـ 7 أيام كامل بقسم إدارة الوزن وبالتقرير.', repMeal: 'بدل الفطور', repSnack: 'بدل السناك', partial: 'بدل جزء من الفطور', gluUnder: 'خطة جلوسيرنا لـ BMI أقل من 18.5: مكمل بالضحى وبالعشاء المتأخر', gluNormal: 'خطة جلوسيرنا لـ BMI 18.5–22.9: بدل جزء من الفطور', gluOver: 'خطة جلوسيرنا لـ BMI 23 وأكثر: بدل الفطور وبدل سناك العصر' }
@@ -98,6 +115,7 @@
     const add = (en, a) => t.push(ar ? a : en);
     if (f.includes('poor_intake') || f.includes('low_appetite')) add('water and tea 30 min away from meals', 'الماي والچاي بعيد عن الوجبة 30 دقيقة');
     if (d.dm) add('same amount of bread/rice at each meal; supplement instead of the snack, not on top of a full meal', 'نفس كمية الخبز/التمن بكل وجبة؛ المكمل بدل الوجبة الخفيفة مو فوك وجبة كاملة');
+    if (d.dm && d.dm.rx === 'insulin') add('do not skip meals (insulin: risk of low glucose)', 'لا يترك وجبة (أنسولين: خطر هبوط السكر)');
     if (d.impact.includes('nausea')) add('cold or room-temperature food with mild smell', 'أكل بارد أو بدرجة الغرفة وريحته خفيفة');
     if (d.impact.includes('mouth') || d.impact.includes('swallow')) add('soft, moist food; avoid spicy and acidic', 'أكل طري ورطب؛ بدون حار أو حامض');
     if (d.impact.includes('taste')) add('chicken, eggs or dairy if red meat tastes bad', 'دجاج أو بيض أو ألبان إذا طعم اللحم الأحمر صار مو زين');
@@ -113,6 +131,7 @@
     if (f.includes('poor_intake') || f.includes('weight_loss') || f.includes('low_appetite')) add('skipping meals', 'ترك الوجبات');
     if (f.includes('poor_intake') || f.includes('weight_loss')) add('"diet" or low-calorie products', 'منتجات "الدايت" أو قليلة السعرات');
     if (d.dm) add('sugar, sweets, juice and sweetened drinks', 'السكر والحلويات والعصير والمشروبات المحلاة');
+    if (d.dm) add('large portions of white rice, white bread or boiled potato (high GI)', 'كميات كبيرة من التمن الأبيض والخبز الأبيض والبطاطا المسلوقة (مؤشر جلايسيمي عالي)');
     if (d.chemo) add('raw or undercooked meat and eggs, unpasteurised dairy', 'اللحم والبيض النيء أو غير المطبوخ زين، الألبان غير المبسترة');
     if (f.includes('low_protein')) add('filling up on tea, bread or sweets only', 'الامتلاء بالچاي أو الخبز أو الحلويات فقط');
     return t;
@@ -141,6 +160,7 @@
       s += `${time}  ${line}\n`;
     }
     if (p.glu) s += `${T['glu' + p.glu[0].toUpperCase() + p.glu.slice(1)]}.\n`;
+    for (const x of dmLines(a, o, p.prod, lang)) s += x + '\n';
     if (p.prod && !p.s) s += `${pn(p.prod)}: ${T.noGap}\n`;
     if (p.over3) s += T.over3 + '\n';
     if (p.prod && p.prod.id === 'prosure' && (!p.s || p.s.n < 2)) s += T.prosure2 + '\n';
@@ -197,6 +217,7 @@
     if (q.prod && !q.s) s += `${ar ? q.prod.ar : q.prod.name}: ${T.noGap}\n`;
     if (q.n) s += `${T.total}: ${half(q.n)} ${q.n > 1 ? T.servings : T.serving}/${ar ? 'يوم' : 'day'}\n`;
     if (q.over) s += T.over6 + '\n';
+    if (q.route === 'ng' && q.d.dm) s += (ar ? 'سكري على أنبوب: الإرشادات (ESPEN 2017) تفضّل تركيبة خاصة بالسكري؛ إعطاء جلوسيرنا بالأنبوب يقرره الاختصاصي (ملف جلوسيرنا ما يذكره).' : 'Diabetes on tube feeding: guidelines (ESPEN 2017) favour a diabetes-specific formula; giving Glucerna by tube is the specialist\'s decision (the Glucerna material does not cover it).') + '\n';
     const tp = q.route === 'ng'
       ? (ar ? ['رأس المريض مرفوع 30–45 درجة وقت الإعطاء وبعده بنص ساعة', 'غسل الأنبوب بالماي قبل وبعد كل إعطاء حسب بروتوكول المستشفى', 'الحصة المحضّرة تُستخدم خلال 24 ساعة بالثلاجة'] : ['head raised 30–45° during and 30 min after feeds', 'flush the tube with water before and after each feed per hospital protocol', 'use a prepared serving within 24 hours, refrigerated'])
       : (ar ? ['الشوربة ناعمة ومصفاة إذا البلع صعب', 'رشفات صغيرة وببطء', 'سوائل كافية خلال اليوم إلا إذا الطبيب حدد كمية'] : ['smooth, strained soup if swallowing is difficult', 'small sips, slowly', 'enough fluids through the day unless the physician set a limit']);
@@ -237,6 +258,7 @@
       }
       s += `${T.dayTotal} ${fmt(d0.kcal)} kcal · ${fmt(d0.protein)} ${ar ? 'غم' : 'g'}\n${T.weekNote}\n`;
     }
+    for (const x of dmLines(a, o, r.prod, lang)) s += x + '\n';
     const tp = [], av = [], add = (arr, en, x) => arr.push(ar ? x : en);
     if (m.goal === 'loss') {
       add(tp, 'start meals with the salad and eat slowly', 'يبدأ الوجبة بالسلطة ويأكل ببطء');
@@ -257,6 +279,7 @@
       add(av, 'sweets and soft drinks most days', 'الحلويات والمشروبات الغازية أغلب الأيام');
     }
     if (c.dm) add(av, 'sugar, sweets, dates and juice', 'السكر والحلويات والتمر والعصير');
+    if (c.dm) add(av, 'large portions of white rice, white bread or boiled potato (high GI)', 'كميات كبيرة من التمن الأبيض والخبز الأبيض والبطاطا المسلوقة (مؤشر جلايسيمي عالي)');
     if (c.htn) add(av, 'extra salt, pickles and canned food', 'الملح الزايد والطرشي والمعلبات');
     if (c.heart) add(av, 'ghee, butter, cream and fried food', 'الدهن الحر والزبدة والقشطة والمقالي');
     if (c.gout) add(av, 'organ meats and a lot of red meat', 'المعلاك والكبدة واللحم الأحمر الكثير');

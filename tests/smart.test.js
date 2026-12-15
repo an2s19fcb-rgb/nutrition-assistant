@@ -44,7 +44,7 @@ t('diabetes patient: Glucerna, plate method, no sugar', () => {
   assert.match(en, /Daily plan \(Glucerna\)/); assert.match(en, /½ plate vegetables/); assert.match(en, /sugar, sweets, juice/);
   assert.ok(!/dates, custard/.test(en));
   // Abbott Glucerna plan by BMI (base BMI 24.2 -> over)
-  assert.match(en, /08:00  Breakfast replacement: Glucerna 1 serving = 5 scoops \+ 200 ml water \(226 kcal/); assert.match(en, /17:00  Snack replacement: Glucerna 1 serving/);
+  assert.match(en, /08:00  Breakfast replacement: Glucerna 1 serving = 5 scoops \+ 200 ml water \(228 kcal/); assert.match(en, /17:00  Snack replacement: Glucerna 1 serving/);
   const thin = { ...a, weight: 50 }, et = S.compose({ f: ['poor_intake'] }, Calc.compute(thin), 'en', '', thin);
   assert.match(et, /11:00  Glucerna 1 serving/); assert.match(et, /22:00  Glucerna 1 serving/); assert.match(et, /laban, yoghurt/); assert.match(et, /BMI < 18.5/);
   const mid = { ...a, weight: 60 }, em = S.compose({ f: ['poor_intake'] }, Calc.compute(mid), 'en', '', mid);
@@ -60,8 +60,8 @@ t('supplement preparation from the product library; missing values flagged', () 
   global.Products = require(path.join(dir, 'products.js'));
   const P = global.Products.merged(null), g = P.find((p) => p.id === 'glucerna'), pr = P.find((p) => p.id === 'prosure');
   assert.match(S.suppLine(P[0], 2, 'ar'), /إنشور كومبليت 2 حصص = 12 سكوب \+ 390 مل ماي \(460 kcal/);
-  assert.match(S.suppLine(g, 2, 'ar'), /جلوسيرنا 2 حصص = 10 سكوب \+ 400 مل ماي \(452 kcal/);
-  assert.match(S.suppLine(pr, 1, 'en'), /ProSure 1 serving = 75 g powder \+ 190 ml water \(302 kcal/);
+  assert.match(S.suppLine(g, 2, 'ar'), /جلوسيرنا 2 حصص = 10 سكوب \+ 400 مل ماي \(456 kcal/);
+  assert.match(S.suppLine(pr, 1, 'en'), /ProSure 1 serving = 9 scoops \+ 190 ml water \(302 kcal/);
 });
 t('NPO: fluids by mouth -> soups + supplement; N.G tube -> feeds; nothing by mouth -> no oral plan', () => {
   global.MealPlan = require(path.join(dir, 'mealplan.js')); global.Mods = require(path.join(dir, 'modules.js'));
@@ -78,5 +78,20 @@ t('weight management drives the smart note', () => {
   a.weight = 95; const o = Calc.compute(a), en = S.compose({ f: [] }, o, 'en', '', a);
   assert.match(en, /Weight management: Weight loss · BMI 32.9 · 95 kg/); assert.match(en, /Reason: stress eating/);
   assert.match(en, /Day 1 of the weekly plan/); assert.match(en, /17:00  Ensure Complete 1 serving = 6 scoops/); assert.match(en, /snacks are fruit or cucumber only/); assert.match(en, /pickles/);
+});
+t('diabetes: 4-week plan line, Ensure warning, high-GI foods, cancer + diabetes, tube feeding', () => {
+  global.Mods = require(path.join(dir, 'modules.js'));
+  const a = { ...base, mods: { diabetes: { on: true, type: 't2', dur: 'new', rx: 'none' } } }, o = Calc.compute(a);
+  const en = S.compose({ f: ['poor_intake'] }, o, 'en', '', a), ar = S.compose({ f: ['poor_intake'] }, o, 'ar', '', a);
+  assert.match(en, /4-week plan \(newly diagnosed type 2, no medicine; Peng 2019\)/); assert.match(ar, /خطة 4 أسابيع/);
+  assert.ok(!/stable|myo-inositol/i.test(en));
+  assert.match(en, /white rice, white bread or boiled potato/);
+  const old = { ...a, mods: { diabetes: { on: true, type: 't2', dur: 'long', rx: 'insulin' } } }, eo = S.compose({ f: ['poor_intake'] }, Calc.compute(old), 'en', '', old);
+  assert.ok(!/4-week plan/.test(eo)); assert.match(eo, /Chee 2017/); assert.match(eo, /insulin: risk of low glucose/);
+  assert.match(S.compose({ f: ['supplement'], prod: 'ensure' }, o, 'en', '', a), /less than Ensure \(Devitt 2013\)/);
+  const oc = { ...a, mods: { ...a.mods, oncology: { on: true } } };
+  assert.match(S.compose({ f: ['supplement'] }, Calc.compute(oc), 'en', '', oc), /Diabetes with cancer/);
+  const ng = { ...a, npo: true, npoRoute: 'ng' };
+  assert.match(S.compose({}, Calc.compute(ng), 'en', '', ng), /ESPEN 2017/);
 });
 console.log(`smart tests passed: ${n}`);

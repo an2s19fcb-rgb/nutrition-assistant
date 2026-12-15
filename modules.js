@@ -13,6 +13,8 @@
       // All fields optional (often unknown at the bedside)
       fields: [
         { k: 'type', t: 'one', en: 'Diabetes type', ar: 'نوع السكري', opts: [o_('t1', 'Type 1', 'النوع الأول'), o_('t2', 'Type 2', 'النوع الثاني'), o_('gdm', 'Gestational', 'سكري الحمل'), o_('other', 'Other / not sure', 'أخرى / غير معروف')] },
+        { k: 'dur', t: 'one', en: 'Diagnosed', ar: 'متى تشخّص', opts: [o_('new', 'Within the last year', 'خلال آخر سنة'), o_('long', 'More than a year ago', 'أكثر من سنة')] },
+        { k: 'rx', t: 'one', en: 'Diabetes treatment', ar: 'علاج السكري', opts: [o_('none', 'No medicine', 'بدون علاج'), o_('tabs', 'Tablets', 'حبوب'), o_('insulin', 'Insulin', 'أنسولين')] },
         { k: 'glucose', t: 'num', en: 'Last glucose test', ar: 'آخر تحليل سكر', unit: { en: 'mg/dL', ar: 'mg/dL' } },
         { k: 'hba1c', t: 'num', en: 'HbA1c', ar: 'التراكمي HbA1c', unit: { en: '%', ar: '%' } },
         { k: 'diet', t: 'many', en: 'Usual eating routine', ar: 'روتين الأكل العام', opts: [o_('regular', 'Regular meals', 'وجبات منتظمة'), o_('skips', 'Skips meals', 'يترك وجبات'), o_('sweets', 'Frequent sweets', 'حلويات كثيرة'), o_('drinks', 'Sweetened drinks / juice', 'مشروبات محلاة / عصير'), o_('starch', 'Large bread / rice portions', 'كميات كبيرة خبز / تمن'), o_('late', 'Eats late at night', 'يأكل بوقت متأخر بالليل')] }
@@ -47,6 +49,15 @@
   const SUGARY = ['sugar', 'jelly', 'dates', 'chocolates', 'kunafa', 'raisins', 'custard', 'mohallabiah'];
   const F = (lvl, en, ar) => ({ lvl, en, ar });
 
+  // The app decides the pathway from the entered data (no judgement asked from the user).
+  // w4: newly diagnosed type 2 without medicine = the population of Peng 2019 (Glucerna breakfast replacement + lifestyle, 4 weeks).
+  // ow: type 2 with BMI >= 23 = the population of Chee 2017 (structured plan, 1-2 Glucerna/day, 150 min/week exercise, 6 months).
+  function dmPath(d = {}, a = {}) {
+    if (d.type !== 't2') return null;
+    if (d.dur === 'new' && d.rx === 'none') return 'w4';
+    const W = num(a.weight), H = num(a.height), bmi = W && H ? W / Math.pow(H / 100, 2) : null;
+    return bmi !== null && bmi >= 23 ? 'ow' : null;
+  }
   function diabetes(d = {}, a = {}) {
     const out = [], h = num(d.hba1c), g = num(d.glucose ?? d.rbg ?? d.fbg);
     if (h !== null) {
@@ -64,6 +75,10 @@
     if (sweet.length) out.push(F('warn', `High-sugar items in today's intake: ${sweet.map((f) => f.en).join(', ')}.`, `أطعمة عالية السكر بمتناول اليوم: ${sweet.map((f) => f.ar).join('، ')}.`));
     if ((d.diet || []).includes('drinks')) out.push(F('warn', 'Sweetened drinks and juice raise glucose quickly; replace with water or unsweetened drinks.', 'المشروبات المحلاة والعصير ترفع السكر بسرعة؛ تُستبدل بالماء أو مشروبات بدون سكر.'));
     if ((d.diet || []).includes('skips')) out.push(F('warn', 'Skips meals: risk of low glucose if on insulin or sulfonylurea; regular meals with steady carbohydrate.', 'يترك وجبات: خطر هبوط السكر إذا على أنسولين أو سلفونيل يوريا؛ وجبات منتظمة بكمية نشويات ثابتة.'));
+    if (d.rx === 'insulin') out.push(F('warn', 'On insulin: no skipped meals and steady carbohydrate at each meal (risk of low glucose); the physician adjusts the dose.', 'على أنسولين: بدون ترك وجبات وكمية نشويات ثابتة بكل وجبة (خطر هبوط السكر)؛ الطبيب يعدّل الجرعة.'));
+    const pw = dmPath(d, a);
+    if (pw === 'w4') out.push(F('info', '4-week Glucerna plan applies: newly diagnosed type 2 without medicine (Peng 2019). Aim: steadier glucose within the day; review readings with the physician after 4 weeks, HbA1c after 3 months.', 'تنطبق خطة 4 أسابيع بجلوسيرنا: سكري نوع ثاني مشخّص جديد وبدون علاج (Peng 2019). الهدف: سكر أثبت خلال اليوم؛ مراجعة القراءات ويا الطبيب بعد 4 أسابيع، والتراكمي بعد 3 أشهر.'));
+    else if (pw === 'ow') out.push(F('info', 'Type 2 with BMI ≥ 23: structured plan with Glucerna replacing meals/snacks, 150 min/week walking if the physician allows, HbA1c review after 3 months (Chee 2017).', 'نوع ثاني مع BMI ≥ 23: خطة منظمة وجلوسيرنا بدل وجبة/سناك، مشي 150 دقيقة بالأسبوع إذا الطبيب يسمح، ومراجعة التراكمي بعد 3 أشهر (Chee 2017).'));
     return out;
   }
 
@@ -106,9 +121,10 @@
   function conditions(m = {}, a = {}) {
     const txt = `${m.chronic || ''} ${m.drugs || ''}`, drugs = m.drugs || '', M = a.mods || {};
     const c = {}; for (const k of ['dm', 'htn', 'ckd', 'dialysis', 'heart', 'gout', 'liver', 'thyroid']) c[k] = KW[k].test(txt);
-    if (M.diabetes && M.diabetes.on) c.dm = true;
+    if (M.diabetes && M.diabetes.on) { c.dm = true; if (M.diabetes.rx === 'insulin') c.insulinMod = true; }
     c.onc = !!(M.oncology && M.oncology.on);
     for (const k of ['steroid', 'insulin', 'su', 'psych']) c[k] = KW[k].test(drugs);
+    if (c.insulinMod) { c.insulin = true; delete c.insulinMod; }
     return c;
   }
   function suggestGoal(bmi, trend) {
@@ -208,6 +224,6 @@
     }
     return res;
   }
-  const api = { SCHEMA, PAL, LIFE, ADJ, PF, KW, conditions, suggestGoal, autoProduct, servingsAuto, diabetes, oncology, weight };
+  const api = { SCHEMA, PAL, LIFE, ADJ, PF, KW, dmPath, conditions, suggestGoal, autoProduct, servingsAuto, diabetes, oncology, weight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Mods = api;
 })(typeof self !== 'undefined' ? self : this);
